@@ -1,7 +1,7 @@
 // Relatório do bimestre, aluno por aluno: a versão anônima vai para o Claude redigir os textos e volta como
 // arquivo; a versão com nomes é para o professor ler, imprimir ou salvar em PDF. Funções puras.
 import { MAPA, curto } from './fechamento.js';
-import { COMPETENCIAS, HABILIDADES, CAMPOS_FEEDBACK } from './catalogo.js';
+import { COMPETENCIAS, HABILIDADES, TEMAS, CAMPOS_FEEDBACK } from './catalogo.js';
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -57,6 +57,10 @@ export function blocosDoAluno({ bim, linha, fases, progresso, aval, comentarios,
     const evid = x.evid.map((e) => `${e.codigo} ${e.m ?? (e.faltou ? 'faltou' : 'sem menção')}`).join(', ');
     return `${curto(h)} ${nomeHab(h)}: ${x.final ?? 'sem evidência'}${ORIGEM[x.origem] ? ` (${ORIGEM[x.origem]})` : ''}${evid ? `. Fases: ${evid}` : ''}`;
   });
+  const resumo = [['A', 'Atendidas'], ['PA', 'Parciais'], ['NA', 'Não atendidas'], [null, 'Sem evidência']].map(([m, rotulo]) => {
+    const lista = mapa.habs.filter((h) => (c.habs[h].final ?? null) === m).map((h) => TEMAS[h] ?? nomeHab(h));
+    return `${rotulo}: ${lista.length ? lista.join('; ') : 'nenhuma'}`;
+  });
   mencoes.push(`Atitudes e Valores: ${c.atitude.mencao}${c.atitude.confirmada ? '' : ' (sugerida, ainda não confirmada)'}`);
   for (const k of mapa.comps) {
     const x = c.comps[k];
@@ -82,7 +86,8 @@ export function blocosDoAluno({ bim, linha, fases, progresso, aval, comentarios,
     .map((x) => `${dia(x.criadoEm)}: ${limpar(x.texto)}`);
 
   return [
-    { titulo: 'Menções', itens: mencoes },
+    { titulo: 'Resultado final de cada habilidade (é o que vale)', itens: resumo },
+    { titulo: 'Menções e caminho nas fases', itens: mencoes },
     { titulo: 'Atividades', itens: atividades },
     { titulo: 'Recuperação', itens: recup },
     { titulo: 'Atitudes registradas', itens: atitudes },
@@ -104,14 +109,20 @@ export function textoParaClaude({ bim, turma, alunos }) {
     '- Cada aluno é identificado só por um código. Não há nomes e você não deve criar nenhum. Onde aparecer [nome], escreva "colega" ou reescreva a frase.',
     '- Habilidades: A é atendido, PA parcialmente atendido, NA não atendido. "Sem evidência" significa que não há o que avaliar, o que é diferente de NA.',
     '- Competências: D é desenvolvida, ED em desenvolvimento, ND não desenvolvida. "Pendente" significa que ainda falta menção.',
+    '- O bloco "Resultado final de cada habilidade" é o que vale: a avaliação mais recente prevalece e a recuperação substitui o resultado anterior. Antes de entregar, confira cada texto contra esse bloco. As fases listadas nas menções servem só para contar o caminho: se começou parcial e terminou atendida, isso é evolução.',
+    '- Cada competência considera as habilidades dela e também Atitudes e Valores. Por isso pode ficar em ED ou ND mesmo com as habilidades em A. Nesse caso, diga que o que falta está na participação e nas atitudes.',
     '- Atitudes e Valores marcada como "sugerida" ainda não foi confirmada pelo professor.',
     '- Em Atividades aparecem as fases do jogo (por exemplo, "1-2 Dunas da Sobrevivência"), que são as atividades das aulas.',
-    '- "Anotações do professor" são reservadas. Servem de contexto, mas o aluno vai ler o feedback: não copie conversas, assuntos pessoais, de saúde ou de família.',
+    '- "Anotações do professor" são reservadas. Servem de contexto, mas o aluno vai ler o feedback: não copie nem mencione conversas, assuntos pessoais, de saúde ou de família.',
     '',
     '## Como escrever',
     '- Os cinco campos serão juntados num parágrafo único por aluno. Não repita informações entre eles e faça a leitura corrida funcionar.',
-    '- Texto profissional, próximo e claro, em português do Brasil, na terceira pessoa sem repetir o sujeito ("Apresentou...", "Demonstrou..."). Assim ninguém precisa informar o gênero; não escreva "o aluno" nem "a aluna".',
-    '- Detalhado e específico: cite as atividades pelo nome, o que ficou adequado, o que ficou parcial e o motivo, a evolução ao longo do bimestre e um próximo passo possível.',
+    '- Texto profissional, próximo e claro, em português do Brasil, falando direto com o aluno, em segunda pessoa ("Você apresentou...", "Na fase Dunas da Sobrevivência, você..."). O aluno lê o texto no jogo como uma carta do professor, e o mesmo texto vai para o sistema da escola. O texto precisa soar como uma conversa com a pessoa: comece falando com ela e use "você" ou "seu" ao longo do texto, sem repetir em todas as frases. Evite aberturas impessoais como "Houve" ou "Foi registrado".',
+    '- Ninguém informou o gênero: não escreva "o aluno" nem "a aluna" e evite palavras que variam com o gênero ao se referir à pessoa (em vez de "você ficou preocupado" ou "continue dedicada", reescreva a frase).',
+    '- Não escreva saudação, despedida nem assinatura: o jogo já coloca.',
+    '- Detalhado e específico: cite as atividades pelo nome, o que ficou adequado, o que ficou parcial, a evolução ao longo do bimestre e um próximo passo possível. Explique o motivo só quando o relatório mostrar.',
+    '- Não narre fase por fase repetindo as menções: agrupe e destaque o que mais importa. A escola pede feedback detalhado: com informação suficiente, use de 900 a 1.300 caracteres somando os campos, citando pelo nome pelo menos duas atividades. Comece cada texto de um jeito diferente.',
+    '- Ao citar atitudes, conte o que aconteceu sem datas.',
     '- Use apenas o que está no relatório. Não invente atividade, atitude, nota nem acontecimento. Com pouca informação, escreva um texto mais curto e honesto.',
     '- Aponte dificuldades com respeito, descrevendo comportamentos e trabalhos, nunca a pessoa. Sem comparar com colegas.',
     '- Escreva natural, sem travessões, sem listas e sem frases feitas repetidas de um aluno para outro.',
