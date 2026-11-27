@@ -15,6 +15,7 @@ export function carteiraDoAluno(st, uid) {
     recados: (st.comentarios ?? []).filter((c) => c.uid === uid && c.visivel === true),
     carteira: st.carteiras?.[uid] ?? null,
     compras: st.compras?.[uid] ?? null,
+    missoes: Object.values(st.missoes ?? {}).filter((m) => m.uid === uid),
     eco: st.eco,
   });
 }

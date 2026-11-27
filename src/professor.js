@@ -143,6 +143,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     st.planos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
     desenhar();
   }, () => {}));
+  paradas.push(onSnapshot(collection(db, 'config'), (s) => { st.config = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); }, () => {}));
   ligarDicas(app);
 
   // progresso, avaliações, atitudes e anotações só da turma escolhida
@@ -151,7 +152,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -160,6 +161,8 @@ export function iniciarProfessor(user, opcoes = {}) {
     paradasTurma.push(onSnapshot(doc(db, 'planos', st.turma), (s) => { st.plano = s.exists() ? s.data() : null; desenhar(); }, () => {}));
     dosAlunos('anotacoes', (s) => { st.anotacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); if (registrosAbertos()) atualizarRegistros(); });
     dosAlunos('fechamentos', (s) => { st.fechamentos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
+    dosAlunos('missoes', (s) => { st.missoes = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
+    dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('votos', (s) => { st.votos = s.docs.map((d) => d.data()); desenhar(); });
     dosAlunos('acertos', (s) => { st.acertos = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
@@ -793,7 +796,7 @@ export function iniciarProfessor(user, opcoes = {}) {
 
   // ---------- janelas ----------
   async function docsDoAluno(uid) {
-    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
+    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'missoes', 'entregas'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
     return lista.flatMap((s) => s.docs);
   }
 

@@ -21,6 +21,8 @@ import {
 import {
   SITUACAO_ROTULO, progId, contarTarefas, situacao, podeEditar, textoPlaca, etapasDe, etapaLiberada,
 } from './fases.js';
+import { missoesVisiveis, idMissao, faltaResponder } from './missoes.js';
+import { htmlCartaoMissao, htmlMissao, gravarEntrega } from './missoesAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
 
 // o que precisa ter chegado do banco antes de abrir o mapa
@@ -36,6 +38,7 @@ export function iniciarAluno(user, opcoes = {}) {
     dados: null, editandoAvatar: false, acesso: false, escolha: { ...PADRAO }, abaAv: 'corpo', prevAv: { escolha: { ...PADRAO }, giro: 0, pulo: 0 }, pedidoAv: 0,
     turma: null, fases: [], mundo: null, mundoSel: null, mundoId: 'm1', mundos: {}, porMundo: {}, fasesTodas: [], progresso: {}, aval: {}, recados: [], faseAberta: null, aviso: '',
     eco: null, carteira: null, compras: null, naCarteira: false,
+    missoes: [], entregas: {}, missaoAberta: null,
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
@@ -76,7 +79,7 @@ export function iniciarAluno(user, opcoes = {}) {
   function ligarDados() {
     if (paradasAtivo.length) return;
     // não redesenha enquanto o aluno digita o nome da guilda (perderia o foco)
-    const redesenha = () => { if (st.dados?.status === 'ativo' && document.activeElement?.id !== 'gd-nome' && !document.activeElement?.dataset?.codigo) desenhar(); };
+    const redesenha = () => { const f = document.activeElement; if (st.dados?.status === 'ativo' && f?.id !== 'gd-nome' && !f?.dataset?.codigo && !(f?.dataset?.missao && !f.disabled)) desenhar(); };
     const turma = st.dados.turma;
     paradasAtivo = [
       onSnapshot(doc(db, 'turmas', turma), (s) => { st.chegou.add('turma'); st.turma = s.exists() ? s.data() : null; ligarMundos(redesenha); redesenha(); }, () => {}),
@@ -95,6 +98,14 @@ export function iniciarAluno(user, opcoes = {}) {
       onSnapshot(query(collection(db, 'comentarios'), where('uid', '==', alvo), where('visivel', '==', true)), (s) => {
         st.recados = s.docs.map((d) => d.data()).sort((a, b) => (b.criadoEm?.toMillis?.() ?? 0) - (a.criadoEm?.toMillis?.() ?? 0));
         redesenha();
+      }, () => {}),
+      onSnapshot(query(collection(db, 'missoes'), where('uid', '==', alvo)), (s) => { st.missoes = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'entregas'), where('uid', '==', alvo)), (s) => {
+        // enquanto o aluno escreve, a resposta salva sozinha não redesenha a tela (o botão sumiria debaixo do dedo)
+        const marca = () => JSON.stringify(Object.values(st.entregas).map((e) => [e.bim, e.enviada, e.emMaos]));
+        const antes = marca();
+        st.entregas = Object.fromEntries(s.docs.map((d) => [d.data().bim, d.data()]));
+        if (!st.missaoAberta || marca() !== antes) redesenha();
       }, () => {}),
       onSnapshot(doc(db, 'economia', 'geral'), (s) => { st.eco = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'carteiras', alvo), (s) => { st.carteira = s.exists() ? s.data() : null; redesenha(); }, () => {}),
@@ -240,6 +251,7 @@ export function iniciarAluno(user, opcoes = {}) {
     if (st.naCarteira) return telaCarteira();
     if (st.naGuilda && rec.guildas) return telaGuilda();
     if (st.faseAberta) return telaCartao();
+    if (st.missaoAberta) return telaMissao();
     if (st.noMapa && !temMapa(st.mundoId)) st.noMapa = false;
     if (st.noMapa) return telaMapa();
     mapa?.esconder();
@@ -253,6 +265,13 @@ export function iniciarAluno(user, opcoes = {}) {
         alvo, ver, turma: st.dados.turma,
         aoAbrirFase: (id) => { st.faseAberta = id; st.voltarMapa = true; st.noMapa = false; mapa.esconder(); st.aviso = ''; desenhar(); window.scrollTo(0, 0); },
         aoVoltar: () => { st.noMapa = false; mapa.esconder(); desenhar(); },
+        aoCorreio: () => {
+          // uma missão só abre direto; havendo mais de uma, a lista mostra todas
+          const abertas = missoesVisiveis(st.missoes).filter((m) => !m.recebida);
+          st.noMapa = false; mapa.esconder(); st.aviso = '';
+          if (abertas.length === 1) { st.missaoAberta = abertas[0].bim; st.voltarMapa = true; }
+          desenhar(); window.scrollTo(0, 0);
+        },
       });
     }
     mostrar(''); // nada fica por baixo do mapa (a tela de carregamento taparia ele)
@@ -306,7 +325,7 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(st.dados.avatar, vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
         ${recados}
@@ -323,6 +342,28 @@ export function iniciarAluno(user, opcoes = {}) {
       f, p: st.progresso[f.id], a, est, turma: { ...st.turma, recursos: recursos() }, mundo: st.mundo, recados: st.recados, ver,
       editavel: !ver && podeEditar(est, a), aviso: st.aviso, abertas: st.etapas, grupoHtml: blocoExtra(f, est) + blocoGrupo(f),
     }), 'centro alto');
+  }
+
+  function telaMissao() {
+    const m = missoesVisiveis(st.missoes).find((x) => x.bim === st.missaoAberta);
+    if (!m) { st.missaoAberta = null; return telaLista(); }
+    mostrar(htmlMissao({ m, entrega: st.entregas[m.bim], rec: recursos(), ver, aviso: st.aviso }), 'centro alto');
+  }
+
+  // O que está escrito na tela agora (pode ainda não ter chegado ao banco).
+  const respostasNaTela = () => Object.fromEntries([...app.querySelectorAll('textarea[data-missao]')].map((t) => [t.dataset.missao, t.value.trim()]));
+  const salvarMissao = (mudanca) => gravarEntrega({ uid: alvo, turma: st.dados.turma, bim: st.missaoAberta, entrega: st.entregas[st.missaoAberta], mudanca });
+
+  async function enviarMissao() {
+    const m = st.missoes.find((x) => idMissao(x.uid, x.bim) === idMissao(alvo, st.missaoAberta));
+    const respostas = respostasNaTela();
+    const emMaos = app.querySelector('[data-missao-maos]')?.checked === true;
+    const faltam = faltaResponder(m, respostas, emMaos);
+    if (faltam.length) { aviso(`Responda ${faltam.length === 1 ? 'a tarefa que falta' : 'as tarefas que faltam'} ou marque que vai entregar em mãos.`); return; }
+    if (!confirm('Enviar a missão para o professor?')) return;
+    st.aviso = '';
+    document.activeElement?.blur();
+    await salvarMissao({ respostas, emMaos, enviada: true });
   }
 
   // Resultado da votação do cenário e, no chefão, o castelo com os baús.
@@ -400,7 +441,7 @@ export function iniciarAluno(user, opcoes = {}) {
   }
 
   function carteira() {
-    return calcularCarteira({ fases: st.fasesTodas, progresso: st.progresso, aval: st.aval, recados: st.recados, carteira: st.carteira, compras: st.compras, eco: st.eco });
+    return calcularCarteira({ fases: st.fasesTodas, progresso: st.progresso, aval: st.aval, recados: st.recados, carteira: st.carteira, compras: st.compras, missoes: st.missoes, eco: st.eco });
   }
 
   function telaCarteira() {
@@ -494,7 +535,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.id === 'sair-ver') { mapa?.destruir(); mapa = null; opcoes.aoSair?.(); return; }
       if (b.dataset.nav) {
         const destino = b.dataset.nav;
-        st.faseAberta = null; st.voltarMapa = false; st.montando = null; st.aviso = '';
+        st.faseAberta = null; st.missaoAberta = null; st.voltarMapa = false; st.montando = null; st.aviso = '';
         st.noMapa = destino === 'mapa'; st.naGuilda = destino === 'guilda'; st.naCarteira = destino === 'mochila';
         desenhar(); window.scrollTo(0, 0); return;
       }
@@ -508,7 +549,8 @@ export function iniciarAluno(user, opcoes = {}) {
         b.setAttribute('aria-expanded', abrir); li.querySelector('.etapa-corpo').hidden = !abrir; return;
       }
       if (b.dataset.fase) { st.faseAberta = b.dataset.fase; st.etapas = {}; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
-      if (b.id === 'voltar') { st.faseAberta = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
+      if (b.dataset.missaoAbrir) { st.missaoAberta = Number(b.dataset.missaoAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
+      if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
       if (b.id === 'abrir-carteira') { st.naCarteira = true; st.abasMochila = 'loja'; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.id === 'tut-prox') { if (st.tutorial >= TUTORIAL.length - 1) { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); } else st.tutorial += 1; desenhar(); return; }
       if (b.id === 'tut-pular') { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); desenhar(); return; }
@@ -534,6 +576,8 @@ export function iniciarAluno(user, opcoes = {}) {
       }
       if (ver) return;
       if (b.id === 'concluir') { await alternarConcluida(st.faseAberta); return; }
+      if (b.hasAttribute('data-missao-enviar')) { await enviarMissao(); return; }
+      if (b.hasAttribute('data-missao-reabrir')) { await salvarMissao({ enviada: false }); return; }
       if (b.id === 'ok-conquista') { conquistasNovas(alvo, carteira().conquistas).marcar(); desenhar(); return; }
       if (b.dataset.comprar) { await comprar(b.dataset.comprar); return; }
       if (b.dataset.usar) { await usar(b.dataset.usar, b.dataset.tipo); return; }
@@ -567,6 +611,15 @@ export function iniciarAluno(user, opcoes = {}) {
       const u = esc2.dataset.escolha;
       st.montando.sel = esc2.checked ? [...st.montando.sel, u] : st.montando.sel.filter((x) => x !== u);
       desenhar();
+      return;
+    }
+    const resposta = e.target.closest('textarea[data-missao]');
+    const maos = e.target.closest('input[data-missao-maos]');
+    if (resposta || maos) {
+      try {
+        await salvarMissao(resposta ? { respostas: { [resposta.dataset.missao]: resposta.value.trim() } } : { emMaos: maos.checked });
+        aviso('');
+      } catch { aviso('Não consegui salvar a resposta. Tente de novo.'); }
       return;
     }
     const r = e.target.closest('textarea[data-resp]');

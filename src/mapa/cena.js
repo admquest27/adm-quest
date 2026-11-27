@@ -210,6 +210,7 @@ class MapaCena extends Phaser.Scene {
     if (!planta.SO_TERRENO) { // etapa 1 da V02: só o terreno; fases, objetos e gente voltam nas etapas seguintes
       this.criarFases();
       this.criarObjetos();
+      this.criarCorreio();
     }
     this.criarAvatar();
     if (!planta.SO_TERRENO) {
@@ -603,13 +604,44 @@ class MapaCena extends Phaser.Scene {
     efeitoToque();
   }
 
+  // Caixa de correio na praça: só aparece quando o aluno tem uma Missão Pessoal.
+  criarCorreio() {
+    const { passa, W, H } = this.t; const [tx, ty] = livreMaisPerto(passa, W, H, [Math.round(planta.TANQUE[0]), Math.round(planta.TANQUE[1]) - 4], 5) ?? [20, 32];
+    if (!this.textures.exists('correio')) {
+      const g = this.make.graphics({ add: false });
+      const r = (cor, x, y, w, h) => { g.fillStyle(cor, 1); g.fillRect(x, y, w, h); };
+      r(0x000000, 5, 24, 14, 3); r(0x4a2e18, 10, 15, 4, 11); r(0x6b4526, 11, 15, 2, 11);
+      r(0x1f2d5c, 3, 4, 18, 13); r(0x1f2d5c, 5, 2, 14, 2); r(0x3b5bdb, 4, 5, 16, 11); r(0x3b5bdb, 6, 3, 12, 2); r(0x748ffc, 6, 4, 10, 2);
+      r(0xfff3d6, 7, 8, 10, 6); r(0xc9a66b, 8, 9, 2, 1); r(0xc9a66b, 14, 9, 2, 1); r(0xc9a66b, 10, 10, 4, 1); r(0xe03131, 20, 5, 2, 7); r(0xe03131, 20, 5, 4, 3);
+      g.generateTexture('correio', 24, 28); g.destroy();
+    }
+    const [x, y] = centro([tx, ty]);
+    const img = this.add.image(x, y + 6, 'correio').setOrigin(0.5, 1).setDepth(100 + y + 6);
+    const sinal = this.add.text(x, y - 26, '!', { fontFamily: '"Pixelify Sans", monospace', fontSize: '14px', color: '#ffe066', stroke: '#3a2208', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(960).setResolution(4);
+    this.tweens.add({ targets: sinal, y: sinal.y - 4, duration: 480, yoyo: true, repeat: -1 });
+    const area = new Phaser.Geom.Rectangle(x - 14, y - 24, 28, 32);
+    this.correio = { img, sinal, item: { tipo: 'correio', id: 'correio', area, alvo: [tx, ty] } };
+    this.aplicarCorreio(this.o.correio);
+  }
+
+  aplicarCorreio(estado) {
+    this.o.correio = estado;
+    const c = this.correio; if (!c) return;
+    c.img.setVisible(Boolean(estado)); c.sinal.setVisible(estado === 'nova');
+    const i = this.interativos.indexOf(c.item);
+    if (estado && i < 0) this.interativos.push(c.item);
+    if (!estado && i >= 0) this.interativos.splice(i, 1);
+  }
+
   agir(i) {
-    if (i.tipo === 'fase') this.o.aoTocarFase?.(i.id);
+    if (i.tipo === 'correio') this.o.aoCorreio?.();
+    else if (i.tipo === 'fase') this.o.aoTocarFase?.(i.id);
     else if (i.tipo === 'casa') { const c = this.o.textos?.casas?.[i.id] ?? CASA_RESERVA; this.o.falar?.({ nome: c.nome ?? '', texto: c.texto || CASA_RESERVA.texto }); }
     else this.tocarObjeto(i.id);
   }
 
   nomeDe(i) {
+    if (i.tipo === 'correio') return 'Correio da Vila';
     if (i.tipo === 'fase') { const f = this.o.fases?.[i.id]; return f ? `${f.codigo} ${f.nome}` : ''; }
     if (i.tipo === 'casa') return this.o.textos?.casas?.[i.id]?.nome ?? '';
     return this.o.textos?.nomesObjetos?.[i.id] ?? '';
@@ -1632,6 +1664,7 @@ export function iniciarMapa(raiz, opcoes) {
 
   return {
     jogo, falar, cena: () => cena,
+    atualizarCorreio(estado) { opcoes.correio = estado; cena?.aplicarCorreio(estado); },
     atualizarEstados(estados, concluidas) { opcoes.estados = estados; opcoes.concluidas = concluidas; cena?.aplicarEstados(estados, concluidas); },
     revelarCaminho(id) { cena?.revelarCaminho(id); },
     derrotarCastelo() { cena?.derrotarCastelo(); },

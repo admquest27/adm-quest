@@ -461,6 +461,38 @@ service cloud.firestore {
       allow read, write: if ehProfessor();
     }
 
+    // Missão Pessoal: o professor entrega; o aluno lê só a própria.
+    match /missoes/{id} {
+      allow read: if ehProfessor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create, update: if ehProfessor();
+      allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
+    }
+
+    // Resposta do aluno à Missão Pessoal (id uid_bimestre). Só enquanto a missão existe, não foi recolhida
+    // e o professor ainda não marcou como recebida.
+    function missaoAberta(id) {
+      return exists(/databases/$(database)/documents/missoes/$(id))
+        && get(/databases/$(database)/documents/missoes/$(id)).data.get('recebida', false) == false
+        && get(/databases/$(database)/documents/missoes/$(id)).data.get('recolhida', false) == false;
+    }
+
+    match /entregas/{id} {
+      allow read: if ehProfessor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create, update: if ehProfessor() || ativo()
+        && request.resource.data.keys().hasOnly(['uid', 'turma', 'bim', 'respostas', 'emMaos', 'enviada', 'atualizadoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.turma == meuAluno().turma
+        && request.resource.data.bim is int
+        && id == request.auth.uid + '_' + string(request.resource.data.bim)
+        && missaoAberta(id)
+        && request.resource.data.respostas is map
+        && request.resource.data.respostas.size() <= 10
+        && request.resource.data.emMaos is bool
+        && request.resource.data.enviada is bool
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
+    }
+
     // Configurações do professor (data do último backup): só ele.
     match /config/{id} {
       allow read, write: if ehProfessor();

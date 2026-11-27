@@ -143,3 +143,18 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 #app.centro > .cartao { --texto: #2b1b10; --suave: #5a4028; --borda: #b99a68; --campo: #fffdf7; --destaque: #8f2f24; --erro: #a3231a; color-scheme: light; color: var(--texto); background: var(--pergaminho); border: 3px solid var(--tinta); border-radius: 0; box-shadow: inset 0 0 0 3px var(--ouro-esc); }
 #app.centro > .cartao input { border: 2px solid var(--borda); border-radius: 0; background: var(--campo); color: var(--texto); }
 
+/* Missão Pessoal */
+.jg-missao { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; font-family: inherit; color: var(--texto); background: #fff1c4; border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); cursor: pointer; }
+.jg-missao.feita { background: #dcebc9; }
+.jg-missao .selo-carta { flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 1.3rem; color: #fff; background: #8f2f24; border: 3px solid var(--tinta); }
+.jg-missao .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jg-missao strong { font: 700 1.1rem var(--f-titulo); }
+.jg-missao small { color: var(--suave); font-weight: 700; }
+.ms-intro { margin: 0; font-weight: 800; }
+.ms-lista { display: flex; flex-direction: column; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.ms-tarefa { background: var(--cartao); border: 3px solid var(--tinta); padding: 12px; text-align: left; }
+#app.jogo .ms-tarefa h2 { margin: 0 0 6px; font-size: 1.1rem; display: flex; gap: 8px; align-items: baseline; }
+.ms-tarefa .num { flex: none; min-width: 26px; text-align: center; background: var(--ouro); border: 2px solid var(--tinta); }
+.ms-tarefa label { display: block; margin-top: 8px; font-weight: 800; }
+.ms-tarefa textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; resize: vertical; }
+#app.jogo .ms-tarefa textarea:disabled { border-style: dashed; color: var(--suave); }

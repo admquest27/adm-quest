@@ -605,3 +605,27 @@ test('mundos: o aluno não lê o próximo mundo até o professor liberar para a 
   await assertSucceeds(getDoc(doc(a, 'mundos/m2')));
   await assertSucceeds(getDocs(query(collection(a, 'fases'), where('mundo', '==', 'm2'))));
 });
+
+test('Missão Pessoal: o aluno lê só a própria e responde apenas enquanto ela está aberta', async () => {
+  const p = prof();
+  await assertSucceeds(setDoc(doc(p, 'missoes/ativo1_1'), { uid: 'ativo1', turma: '1A', bim: 1, tipo: 'recuperacao', tarefas: [], recolhida: false, recebida: false }));
+  await assertSucceeds(setDoc(doc(p, 'missoes/outro1_1'), { uid: 'outro1', turma: '1B', bim: 1, tipo: 'bonus', tarefas: [], recolhida: false, recebida: false }));
+  const a = aluno('ativo1');
+  await assertSucceeds(getDocs(query(collection(a, 'missoes'), where('uid', '==', 'ativo1'))));
+  await assertFails(getDoc(doc(a, 'missoes/outro1_1')));
+  await assertFails(updateDoc(doc(a, 'missoes/ativo1_1'), { recebida: true }));
+  await assertFails(setDoc(doc(a, 'missoes/ativo1_2'), { uid: 'ativo1', turma: '1A', bim: 2, recebida: true }));
+  const entrega = (extra = {}) => ({ uid: 'ativo1', turma: '1A', bim: 1, respostas: { b1: 'x' }, emMaos: false, enviada: false, atualizadoEm: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(a, 'entregas/ativo1_1'), entrega(), { merge: true }));
+  await assertSucceeds(setDoc(doc(a, 'entregas/ativo1_1'), entrega({ enviada: true }), { merge: true }));
+  await assertFails(setDoc(doc(a, 'entregas/outro1_1'), entrega({ uid: 'outro1', turma: '1B' })));
+  await assertFails(setDoc(doc(a, 'entregas/ativo1_2'), entrega({ bim: 2 })));
+  await assertFails(setDoc(doc(a, 'entregas/ativo1_1'), entrega({ nota: 'A' }), { merge: true }));
+  await assertFails(getDoc(doc(aluno('outro1'), 'entregas/ativo1_1')));
+  await assertFails(deleteDoc(doc(a, 'entregas/ativo1_1')));
+  await updateDoc(doc(p, 'missoes/ativo1_1'), { recolhida: true });
+  await assertFails(setDoc(doc(a, 'entregas/ativo1_1'), entrega(), { merge: true }));
+  await updateDoc(doc(p, 'missoes/ativo1_1'), { recolhida: false, recebida: true });
+  await assertFails(setDoc(doc(a, 'entregas/ativo1_1'), entrega(), { merge: true }));
+  await assertFails(deleteDoc(doc(p, 'missoes/ativo1_1')));
+});

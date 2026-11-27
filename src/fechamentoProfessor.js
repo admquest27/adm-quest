@@ -9,6 +9,8 @@ import {
 } from './fechamento.js';
 import { codigos, ocultarNomes, blocosDoAluno, textoParaClaude, htmlParaImprimir, lerResposta } from './relatorio.js';
 import { bimestreDe } from './agenda.js';
+import { htmlMissoes, htmlResposta, tratarMissoes, mudarBonus } from './missoesProfessor.js';
+import { idMissao } from './missoes.js';
 import { COMPETENCIAS, HABILIDADES, CAMPOS_FEEDBACK } from './catalogo.js';
 
 export const idFech = (turma, bim, uid) => `${turma}_${bim}_${uid}`;
@@ -49,10 +51,10 @@ const gruposDoBim = (bim) => MAPA[bim].comps.map((k) => ({ comp: k, habs: MAPA[b
 export function htmlFechamento(st, ativos, turma) {
   const bim = bimDe(st);
   const linhas = linhasDoFechamento(st, bim, ativos, turma);
-  const passo = ['textos', 'baixar'].includes(st.fechPasso) ? st.fechPasso : 'mencoes';
+  const passo = ['missoes', 'textos', 'baixar'].includes(st.fechPasso) ? st.fechPasso : 'mencoes';
   const nTexto = linhas.filter((l) => l.temTexto).length;
-  const passos = [['mencoes', '1. Menções'], ['textos', `2. Textos (${nTexto}/${linhas.length})`], ['baixar', '3. Planilha']];
-  const corpo = passo === 'textos' ? htmlTextos(st, bim, linhas) : passo === 'baixar' ? htmlBaixar(st, bim, linhas) : htmlMencoes(st, bim, linhas);
+  const passos = [['mencoes', '1. Menções'], ['missoes', '2. Missões Pessoais'], ['textos', `3. Textos (${nTexto}/${linhas.length})`], ['baixar', '4. Planilha']];
+  const corpo = passo === 'missoes' ? htmlMissoes(st, bim, linhas, fasesDe(st)) : passo === 'textos' ? htmlTextos(st, bim, linhas) : passo === 'baixar' ? htmlBaixar(st, bim, linhas) : htmlMencoes(st, bim, linhas);
   return `<div class="px-abas" aria-label="Bimestre">${Object.keys(MAPA).map((b) => `<button type="button" aria-selected="${Number(b) === bim}" data-acao="fc-bim" data-v="${b}">${b}º bimestre</button>`).join('')}</div>
     <div class="fc-passos" role="tablist">${passos.map(([id, r]) => `<button class="mini ${passo === id ? 'ok cheio' : ''}" data-acao="fc-passo" data-id="${id}">${r}</button>`).join('')}</div>
     ${corpo}`;
@@ -223,11 +225,12 @@ function htmlRecuperacao(st, bim, linhas) {
         const r = fech?.recup?.[h.cod] ?? {};
         const imp = c.impactos.find((i) => i.hab === h.cod);
         const sel = r.naoFez ? 'naofez' : (r.resultado ?? '');
+        const idM = idMissao(aluno.uid, bim);
         return `<div class="fc-rec-hab"><button type="button" class="mini ruim fc-retirar" data-acao="fc-retirar" data-uid="${esc(aluno.uid)}" data-hab="${esc(h.cod)}">Retirar da lista</button><p><strong>${esc(curto(h.cod))}</strong> ${esc(descCurta(st, h.cod))} · ${h.avaliada ? chipM(h.avaliada) : '<span class="chip sem-evid">faltou</span>'} <span class="chip ${h.nivel === 'recomendada' ? 'm-NA' : ''}">${esc(h.nivel)}</span></p>
           <p class="nota">${h.evid.map((e) => `${esc(e.codigo)}: ${e.m ? esc(e.m) : e.faltou ? 'faltou' : 'sem menção'}`).join(' · ')}${imp ? ` · Se chegar a A, a competência ${esc(curto(imp.comp))} passa de ${esc(imp.de)} para ${esc(imp.para)}.` : ''}</p>
           <label class="check"><input type="checkbox" data-fc="rec-vai" data-uid="${esc(aluno.uid)}" data-hab="${esc(h.cod)}" ${r.vai ? 'checked' : ''}> Vai para a recuperação</label>
           ${r.vai ? `<label>Atividade proposta</label><textarea class="fc-edita" rows="2" data-fc="rec-proposta" data-uid="${esc(aluno.uid)}" data-hab="${esc(h.cod)}">${esc(r.proposta ?? sugestaoRecuperacao(h.cod, fasesDe(st), st.mundo?.habilidades))}</textarea>
-            <label>Resultado</label><select data-fc="rec-resultado" data-uid="${esc(aluno.uid)}" data-hab="${esc(h.cod)}"><option value="">em andamento</option>${['A', 'PA', 'NA'].map((m) => `<option ${sel === m ? 'selected' : ''}>${m}</option>`).join('')}<option value="naofez" ${sel === 'naofez' ? 'selected' : ''}>não fez</option></select>` : ''}</div>`;
+            <label>Resultado</label><select data-fc="rec-resultado" data-uid="${esc(aluno.uid)}" data-hab="${esc(h.cod)}"><option value="">em andamento</option>${['A', 'PA', 'NA'].map((m) => `<option ${sel === m ? 'selected' : ''}>${m}</option>`).join('')}<option value="naofez" ${sel === 'naofez' ? 'selected' : ''}>não fez</option></select>${htmlResposta(st.missoes?.[idM], st.entregas?.[idM])}` : ''}</div>`;
       }).join('')}</li>`;
   const dispensados = linhas.flatMap((l) => Object.entries(l.fech?.recup ?? {}).filter(([h, r]) => r?.dispensado && MAPA[bim].habs.includes(h)).map(([h]) => ({ aluno: l.aluno, h })));
   return `${dispensados.length ? `<p class="nota">Retirados por você: ${dispensados.map((d) => `<button type="button" class="mini" data-acao="fc-voltar" data-uid="${esc(d.aluno.uid)}" data-hab="${esc(d.h)}">${esc(nomeDe(d.aluno))} · ${esc(curto(d.h))} ↺</button>`).join(' ')}</p>` : ''}<p class="nota">Aparecem aqui os alunos com PA ou NA em alguma habilidade, os que ficaram sem evidência porque faltaram e quem você incluiu. Com NA a recuperação é recomendada; com PA é opcional e você decide. A atividade proposta já vem sugerida pelo critério A da fase; edite à vontade.</p>
@@ -335,6 +338,7 @@ export async function tratarFechamento(acao, b, ctx) {
   const { st, dlg, ativos, turma, desenhar } = ctx;
   const bim = bimDe(st);
   const msg = (t, id = 'fc-msg') => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  if (acao.startsWith('fc-ms-')) { await tratarMissoes(acao, b, { st, bim, linhas: linhasDoFechamento(st, bim, ativos, turma), fases: fasesDe(st) }); return true; }
   switch (acao) {
     case 'fc-bim': st.fechBim = Number(b.dataset.v); st.fechFb = null; st.fechImport = null; desenhar(); return true;
     case 'fc-ano-habs': st.anoHabs = !st.anoHabs; desenhar(); return true;
@@ -459,6 +463,8 @@ export async function mudarFechamento(el, st) {
   } else if (tipo === 'rec-resultado') {
     const v = el.value;
     await gravarFech(st, bim, uid, { recup: { [hab]: { resultado: ['A', 'PA', 'NA'].includes(v) ? v : '', naoFez: v === 'naofez' } } });
+  } else if (tipo === 'ms-bonus') {
+    await mudarBonus(el, st, bim);
   } else if (tipo === 'fb') {
     await gravarFech(st, bim, uid, { feedback: { [el.dataset.campo]: el.value.trim() } });
   }

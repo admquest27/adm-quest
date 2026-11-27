@@ -142,7 +142,7 @@ export function textoParaClaude({ bim, turma, alunos }) {
     '4. Se não for possível criar arquivo, responda com o JSON inteiro num único bloco de código.',
     '5. Se for grande demais para uma resposta só, divida em partes: cada parte um arquivo JSON completo, neste mesmo formato, com alguns alunos. Não resuma nem pule ninguém.',
     '6. Depois do arquivo, escreva ao professor um aviso curto, sem usar chaves, listando os códigos com pouca informação ou com algo que mereça conferência.',
-    '7. Termine lembrando o caminho: no ADM Quest, Avaliar, Fechar o bimestre, passo 2 (Textos), escolher o arquivo, conferir e tocar em "Gravar os textos".',
+    '7. Termine lembrando o caminho: no ADM Quest, Avaliar, Fechar o bimestre, passo 3 (Textos), escolher o arquivo, conferir e tocar em "Gravar os textos".',
     '',
     '```json', JSON.stringify(modelo, null, 2), '```',
     '',

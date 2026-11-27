@@ -6,7 +6,7 @@
 import { etapasDe } from './fases.js';
 import { numeroDoMundo } from './mundos.js';
 
-export const VALORES_PADRAO = { fase: 10, bonus: 5, atitude: 5, conquista: 15, rendimento: 0.1 };
+export const VALORES_PADRAO = { fase: 10, missao: 10, bonus: 5, atitude: 5, conquista: 15, rendimento: 0.1 };
 
 // Conquistas: a lógica fica aqui; nome e texto vêm do banco (economia/geral), com estes como reserva.
 export const CONQUISTAS = {
@@ -28,7 +28,7 @@ const ms = (ts) => (ts?.toMillis ? ts.toMillis() : typeof ts === 'number' ? ts :
 export const temConcluir = (f) => f.tipo !== 'chefao' && f.tipo !== 'excel';
 
 // Entrada: dados de UM aluno. progresso e aval indexados pela fase.
-export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recados = [], carteira = null, compras = null, eco = null }) {
+export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recados = [], carteira = null, compras = null, missoes = [], eco = null }) {
   const V = { ...VALORES_PADRAO, ...(eco?.valores ?? {}) };
   const linhas = [];
   const add = (quando, descricao, valor, tipo) => linhas.push({ quando, descricao, valor, tipo });
@@ -58,6 +58,9 @@ export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recado
     add(quando, `Atitude: ${r.texto}`, V.atitude, 'atitude');
     if (!braco && /colaborativa/i.test(r.marca ?? '')) braco = quando;
   }
+
+  // a Missão Pessoal vale o mesmo para todos, quando o professor confirma que recebeu
+  for (const m of missoes) if (m.recebida) add(ms(m.recebidaEm), `Missão Pessoal do ${m.bim}º bimestre`, V.missao, 'missao');
 
   for (const p of carteira?.premios ?? []) add(ms(p.em), p.motivo || 'Prêmio do professor', Number(p.valor) || 0, 'premio');
   let cofre = null;

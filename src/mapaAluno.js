@@ -32,7 +32,14 @@ export function caminhoNovo(estados, vistas) {
   return { revelar: novo, vistas: [...new Set([...vistas, ...abertas])] };
 }
 
-export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoVoltar }) {
+// 'nova' quando há missão esperando o aluno, 'vista' quando só resta aguardar, null quando não há missão.
+export function estadoCorreio(st) {
+  const abertas = (st.missoes ?? []).filter((m) => !m.recolhida && !m.recebida);
+  if (!abertas.length) return null;
+  return abertas.some((m) => st.entregas?.[m.bim]?.enviada !== true) ? 'nova' : 'vista';
+}
+
+export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoCorreio, aoVoltar }) {
   const raiz = document.createElement('div');
   raiz.className = 'mapa-tela'; raiz.hidden = true;
   document.body.appendChild(raiz);
@@ -99,6 +106,8 @@ export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoVoltar }) {
         setDoc(doc(db, 'segredos', alvo), { turma, achados: arrayUnion(id), atualizadoEm: serverTimestamp() }, { merge: true }).catch(() => {});
       },
       aoAbrirFase: (id) => aoAbrirFase(id),
+      correio: estadoCorreio(ultimoSt ?? st),
+      aoCorreio: () => aoCorreio(),
       aoCasteloCair: () => { if (textos.casteloCaiu) api?.falar({ nome: textos.nomes?.barao ?? '', rosto: 'barao', texto: textos.casteloCaiu }); },
     });
     // a tela de carregamento fica por cima até o primeiro quadro do mapa
@@ -120,6 +129,7 @@ export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoVoltar }) {
       if (JSON.stringify(fasesExtras) !== extrasAtuais) { api.destruir(); api = null; raiz.innerHTML = ''; iniciar(st).catch(() => { carregando = false; }); return; }
       const k = JSON.stringify([estados, concluidas]);
       if (k !== ultimo) { ultimo = k; api.atualizarEstados(estados, concluidas); }
+      api.atualizarCorreio(estadoCorreio(st));
     },
     esconder() { if (raiz.hidden) return; raiz.hidden = true; api?.pausar(); },
     destruir() { destruido = true; api?.destruir(); raiz.remove(); },
