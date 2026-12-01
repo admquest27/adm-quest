@@ -493,6 +493,19 @@ service cloud.firestore {
       allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
     }
 
+    // Carta do Bimestre: o professor envia; o aluno lê só a própria (enquanto não for recolhida) e marca quando abriu.
+    match /cartas/{id} {
+      allow read: if ehProfessor()
+        || (logado() && resource.data.uid == request.auth.uid && resource.data.recolhida == false);
+      allow create: if ehProfessor();
+      allow update: if ehProfessor() || ativo()
+        && resource.data.uid == request.auth.uid
+        && resource.data.recolhida == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lidaEm'])
+        && request.resource.data.lidaEm == request.time;
+      allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
+    }
+
     // Configurações do professor (data do último backup): só ele.
     match /config/{id} {
       allow read, write: if ehProfessor();

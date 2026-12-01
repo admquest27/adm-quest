@@ -11,6 +11,8 @@ import { codigos, ocultarNomes, blocosDoAluno, textoParaClaude, htmlParaImprimir
 import { bimestreDe } from './agenda.js';
 import { htmlMissoes, htmlResposta, tratarMissoes, mudarBonus } from './missoesProfessor.js';
 import { idMissao } from './missoes.js';
+import { htmlCartas, tratarCartas } from './cartasProfessor.js';
+import { temaDe } from './cartas.js';
 import { COMPETENCIAS, HABILIDADES, CAMPOS_FEEDBACK } from './catalogo.js';
 
 export const idFech = (turma, bim, uid) => `${turma}_${bim}_${uid}`;
@@ -51,10 +53,10 @@ const gruposDoBim = (bim) => MAPA[bim].comps.map((k) => ({ comp: k, habs: MAPA[b
 export function htmlFechamento(st, ativos, turma) {
   const bim = bimDe(st);
   const linhas = linhasDoFechamento(st, bim, ativos, turma);
-  const passo = ['missoes', 'textos', 'baixar'].includes(st.fechPasso) ? st.fechPasso : 'mencoes';
+  const passo = ['missoes', 'textos', 'baixar', 'cartas'].includes(st.fechPasso) ? st.fechPasso : 'mencoes';
   const nTexto = linhas.filter((l) => l.temTexto).length;
-  const passos = [['mencoes', '1. Menções'], ['missoes', '2. Missões Pessoais'], ['textos', `3. Textos (${nTexto}/${linhas.length})`], ['baixar', '4. Planilha']];
-  const corpo = passo === 'missoes' ? htmlMissoes(st, bim, linhas, fasesDe(st)) : passo === 'textos' ? htmlTextos(st, bim, linhas) : passo === 'baixar' ? htmlBaixar(st, bim, linhas) : htmlMencoes(st, bim, linhas);
+  const passos = [['mencoes', '1. Menções'], ['missoes', '2. Missões Pessoais'], ['textos', `3. Textos (${nTexto}/${linhas.length})`], ['baixar', '4. Planilha'], ['cartas', '5. Cartas']];
+  const corpo = passo === 'cartas' ? htmlCartas(st, bim, linhas) : passo === 'missoes' ? htmlMissoes(st, bim, linhas, fasesDe(st)) : passo === 'textos' ? htmlTextos(st, bim, linhas) : passo === 'baixar' ? htmlBaixar(st, bim, linhas) : htmlMencoes(st, bim, linhas);
   return `<div class="px-abas" aria-label="Bimestre">${Object.keys(MAPA).map((b) => `<button type="button" aria-selected="${Number(b) === bim}" data-acao="fc-bim" data-v="${b}">${b}º bimestre</button>`).join('')}</div>
     <div class="fc-passos" role="tablist">${passos.map(([id, r]) => `<button class="mini ${passo === id ? 'ok cheio' : ''}" data-acao="fc-passo" data-id="${id}">${r}</button>`).join('')}</div>
     ${corpo}`;
@@ -271,6 +273,7 @@ function htmlTextos(st, bim, linhas) {
       <select id="fc-fb-aluno" aria-label="Aluno">${linhas.map((l) => `<option value="${esc(l.aluno.uid)}" ${l.aluno.uid === aluno.uid ? 'selected' : ''}>${esc(nomeDe(l.aluno))}${l.fb.revisado ? ' ✓' : l.temTexto ? '' : ' (sem texto)'}</option>`).join('')}</select>
       <button class="mini" data-acao="fc-fb-ir" data-uid="${esc(prox)}" ${prox ? '' : 'disabled'} aria-label="Próximo aluno">▶</button></div>
     <p>${MAPA[bim].habs.map((h) => `<span class="par">${esc(curto(h))} ${chipM(c.habs[h].final)}</span>`).join(' ')} <span class="par">AV ${chipM(c.atitude.mencao)}</span> ${MAPA[bim].comps.map((k) => `<span class="par">C${esc(curto(k))} ${chipM(c.comps[k].final)}</span>`).join(' ')}</p>
+    <ul class="fc-resultado">${[['A', 'Atendidas'], ['PA', 'Parciais'], ['NA', 'Não atendidas'], [null, 'Sem evidência']].map(([m, r]) => { const l = MAPA[bim].habs.filter((h) => (c.habs[h].final ?? null) === m); return l.length ? `<li><strong>${r}:</strong> ${l.map((h) => esc(temaDe(h))).join(', ')}</li>` : ''; }).join('')}</ul>
     <div class="form">${CAMPOS_FEEDBACK.map((k) => `<label for="fb-${k.id}">${esc(k.rotulo)}</label>
       <textarea id="fb-${k.id}" class="fc-edita" rows="${k.id === 'obs' ? 2 : 4}" data-fc="fb" data-campo="${k.id}" data-uid="${esc(aluno.uid)}">${esc(fb.campos[k.id])}</textarea>`).join('')}</div>
     <h3>Feedback final</h3>
@@ -338,6 +341,7 @@ export async function tratarFechamento(acao, b, ctx) {
   const { st, dlg, ativos, turma, desenhar } = ctx;
   const bim = bimDe(st);
   const msg = (t, id = 'fc-msg') => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  if (acao.startsWith('fc-ct-')) { await tratarCartas(acao, { st, bim, linhas: linhasDoFechamento(st, bim, ativos, turma) }); return true; }
   if (acao.startsWith('fc-ms-')) { await tratarMissoes(acao, b, { st, bim, linhas: linhasDoFechamento(st, bim, ativos, turma), fases: fasesDe(st) }); return true; }
   switch (acao) {
     case 'fc-bim': st.fechBim = Number(b.dataset.v); st.fechFb = null; st.fechImport = null; desenhar(); return true;

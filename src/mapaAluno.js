@@ -35,7 +35,9 @@ export function caminhoNovo(estados, vistas) {
 // 'nova' quando há missão esperando o aluno, 'vista' quando só resta aguardar, null quando não há missão.
 export function estadoCorreio(st) {
   const abertas = (st.missoes ?? []).filter((m) => !m.recolhida && !m.recebida);
-  if (!abertas.length) return null;
+  const cartas = (st.cartas ?? []).filter((c) => !c.recolhida);
+  if (cartas.some((c) => !c.lidaEm)) return 'nova';
+  if (!abertas.length) return cartas.length ? 'vista' : null;
   return abertas.some((m) => st.entregas?.[m.bim]?.enviada !== true) ? 'nova' : 'vista';
 }
 

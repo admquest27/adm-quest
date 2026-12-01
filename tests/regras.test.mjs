@@ -629,3 +629,18 @@ test('Missão Pessoal: o aluno lê só a própria e responde apenas enquanto ela
   await assertFails(setDoc(doc(a, 'entregas/ativo1_1'), entrega(), { merge: true }));
   await assertFails(deleteDoc(doc(p, 'missoes/ativo1_1')));
 });
+
+test('Carta do Bimestre: o aluno lê só a própria, não recolhida, e só marca que leu', async () => {
+  const p = prof();
+  await assertSucceeds(setDoc(doc(p, 'cartas/ativo1_1'), { uid: 'ativo1', turma: '1A', bim: 1, texto: 'x', recolhida: false }));
+  await assertSucceeds(setDoc(doc(p, 'cartas/outro1_1'), { uid: 'outro1', turma: '1B', bim: 1, texto: 'y', recolhida: false }));
+  const a = aluno('ativo1');
+  await assertSucceeds(getDocs(query(collection(a, 'cartas'), where('uid', '==', 'ativo1'), where('recolhida', '==', false))));
+  await assertFails(getDoc(doc(a, 'cartas/outro1_1')));
+  await assertFails(updateDoc(doc(a, 'cartas/ativo1_1'), { texto: 'mudei' }));
+  await assertFails(setDoc(doc(a, 'cartas/ativo1_2'), { uid: 'ativo1', turma: '1A', bim: 2, recolhida: false }));
+  await assertSucceeds(updateDoc(doc(a, 'cartas/ativo1_1'), { lidaEm: serverTimestamp() }));
+  await updateDoc(doc(p, 'cartas/ativo1_1'), { recolhida: true });
+  await assertFails(getDoc(doc(a, 'cartas/ativo1_1')));
+  await assertFails(updateDoc(doc(a, 'cartas/ativo1_1'), { lidaEm: serverTimestamp() }));
+});

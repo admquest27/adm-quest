@@ -23,6 +23,8 @@ import {
 } from './fases.js';
 import { missoesVisiveis, idMissao, faltaResponder } from './missoes.js';
 import { htmlCartaoMissao, htmlMissao, gravarEntrega } from './missoesAluno.js';
+import { cartasVisiveis, idCarta } from './cartas.js';
+import { htmlCartaoCarta, htmlCarta } from './cartasAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
 
 // o que precisa ter chegado do banco antes de abrir o mapa
@@ -38,7 +40,7 @@ export function iniciarAluno(user, opcoes = {}) {
     dados: null, editandoAvatar: false, acesso: false, escolha: { ...PADRAO }, abaAv: 'corpo', prevAv: { escolha: { ...PADRAO }, giro: 0, pulo: 0 }, pedidoAv: 0,
     turma: null, fases: [], mundo: null, mundoSel: null, mundoId: 'm1', mundos: {}, porMundo: {}, fasesTodas: [], progresso: {}, aval: {}, recados: [], faseAberta: null, aviso: '',
     eco: null, carteira: null, compras: null, naCarteira: false,
-    missoes: [], entregas: {}, missaoAberta: null,
+    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(),
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
@@ -107,6 +109,7 @@ export function iniciarAluno(user, opcoes = {}) {
         st.entregas = Object.fromEntries(s.docs.map((d) => [d.data().bim, d.data()]));
         if (!st.missaoAberta || marca() !== antes) redesenha();
       }, () => {}),
+      onSnapshot(query(collection(db, 'cartas'), where('uid', '==', alvo), where('recolhida', '==', false)), (s) => { st.cartas = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
       onSnapshot(doc(db, 'economia', 'geral'), (s) => { st.eco = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'carteiras', alvo), (s) => { st.carteira = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'compras', alvo), (s) => { st.compras = s.exists() ? s.data() : null; redesenha(); }, () => {}),
@@ -252,6 +255,7 @@ export function iniciarAluno(user, opcoes = {}) {
     if (st.naGuilda && rec.guildas) return telaGuilda();
     if (st.faseAberta) return telaCartao();
     if (st.missaoAberta) return telaMissao();
+    if (st.cartaAberta) return telaCarta();
     if (st.noMapa && !temMapa(st.mundoId)) st.noMapa = false;
     if (st.noMapa) return telaMapa();
     mapa?.esconder();
@@ -266,10 +270,11 @@ export function iniciarAluno(user, opcoes = {}) {
         aoAbrirFase: (id) => { st.faseAberta = id; st.voltarMapa = true; st.noMapa = false; mapa.esconder(); st.aviso = ''; desenhar(); window.scrollTo(0, 0); },
         aoVoltar: () => { st.noMapa = false; mapa.esconder(); desenhar(); },
         aoCorreio: () => {
-          // uma missão só abre direto; havendo mais de uma, a lista mostra todas
-          const abertas = missoesVisiveis(st.missoes).filter((m) => !m.recebida);
+          // uma coisa só no correio abre direto; havendo mais de uma, a lista mostra todas
+          const missoes = missoesVisiveis(st.missoes).filter((m) => !m.recebida);
+          const cartas = cartasVisiveis(st.cartas).filter((c) => !c.lidaEm);
           st.noMapa = false; mapa.esconder(); st.aviso = '';
-          if (abertas.length === 1) { st.missaoAberta = abertas[0].bim; st.voltarMapa = true; }
+          if (missoes.length + cartas.length === 1) { st.missaoAberta = missoes[0]?.bim ?? null; st.cartaAberta = cartas[0]?.bim ?? null; st.voltarMapa = true; }
           desenhar(); window.scrollTo(0, 0);
         },
       });
@@ -325,7 +330,7 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(st.dados.avatar, vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
         ${recados}
@@ -348,6 +353,18 @@ export function iniciarAluno(user, opcoes = {}) {
     const m = missoesVisiveis(st.missoes).find((x) => x.bim === st.missaoAberta);
     if (!m) { st.missaoAberta = null; return telaLista(); }
     mostrar(htmlMissao({ m, entrega: st.entregas[m.bim], rec: recursos(), ver, aviso: st.aviso }), 'centro alto');
+  }
+
+  function telaCarta() {
+    const c = cartasVisiveis(st.cartas).find((x) => x.bim === st.cartaAberta);
+    if (!c) { st.cartaAberta = null; return telaLista(); }
+    mostrar(htmlCarta({ c, apelido: st.dados.apelido, rec: recursos() }), 'centro alto');
+    // o professor vê se a carta já foi aberta
+    if (c.lidaEm) st.lendo.delete(c.bim); // uma carta reenviada volta como nova
+    if (!ver && !c.lidaEm && !st.lendo.has(c.bim)) {
+      st.lendo.add(c.bim);
+      updateDoc(doc(db, 'cartas', idCarta(alvo, c.bim)), { lidaEm: serverTimestamp() }).catch(() => st.lendo.delete(c.bim));
+    }
   }
 
   // O que está escrito na tela agora (pode ainda não ter chegado ao banco).
@@ -535,7 +552,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.id === 'sair-ver') { mapa?.destruir(); mapa = null; opcoes.aoSair?.(); return; }
       if (b.dataset.nav) {
         const destino = b.dataset.nav;
-        st.faseAberta = null; st.missaoAberta = null; st.voltarMapa = false; st.montando = null; st.aviso = '';
+        st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.voltarMapa = false; st.montando = null; st.aviso = '';
         st.noMapa = destino === 'mapa'; st.naGuilda = destino === 'guilda'; st.naCarteira = destino === 'mochila';
         desenhar(); window.scrollTo(0, 0); return;
       }
@@ -550,7 +567,8 @@ export function iniciarAluno(user, opcoes = {}) {
       }
       if (b.dataset.fase) { st.faseAberta = b.dataset.fase; st.etapas = {}; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.missaoAbrir) { st.missaoAberta = Number(b.dataset.missaoAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
-      if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
+      if (b.dataset.cartaAbrir) { st.cartaAberta = Number(b.dataset.cartaAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
+      if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
       if (b.id === 'abrir-carteira') { st.naCarteira = true; st.abasMochila = 'loja'; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.id === 'tut-prox') { if (st.tutorial >= TUTORIAL.length - 1) { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); } else st.tutorial += 1; desenhar(); return; }
       if (b.id === 'tut-pular') { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); desenhar(); return; }

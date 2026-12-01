@@ -959,3 +959,13 @@ button.mapa-segredos { padding: 0 6px; font: 800 1rem var(--f-texto); color: var
   .mapa-riscos { width: 11px; }
 }
 
+/* Carta do Bimestre (aluno e prévia do professor) */
+.carta-papel { padding: 18px 16px; text-align: left; line-height: 1.55; color: #2b1b10; background: #fffaf0; border: 3px solid #2b1b10; box-shadow: inset 0 0 0 3px #c9a45c; }
+.carta-papel p { margin: 0 0 12px; }
+.carta-papel .carta-ola { font-weight: 800; font-size: 1.1rem; }
+.carta-papel .carta-assina { text-align: right; }
+.carta-papel h2 { margin: 14px 0 6px; font-size: 1rem; color: #8f2f24; }
+.carta-mencoes { margin: 0; padding: 0; list-style: none; }
+.carta-mencoes li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed #b99a68; }
+.carta-mencoes .chip { flex: none; max-width: 46%; text-align: center; white-space: normal; }
+.fc-resultado { margin: 0 0 10px; padding-left: 18px; line-height: 1.45; }

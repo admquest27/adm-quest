@@ -158,3 +158,5 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 .ms-tarefa label { display: block; margin-top: 8px; font-weight: 800; }
 .ms-tarefa textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; resize: vertical; }
 #app.jogo .ms-tarefa textarea:disabled { border-style: dashed; color: var(--suave); }
+.jg-missao.carta { background: #ffe3a3; }
+.jg-missao.carta.feita { background: var(--cartao); }
