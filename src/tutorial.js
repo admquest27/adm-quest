@@ -3,7 +3,7 @@
 export const TUTORIAL = [
   { titulo: 'Cada semana é uma fase', texto: 'Na lista, toque numa fase aberta para ver a missão e as etapas. As fases "em obra" o professor ainda vai abrir.' },
   { titulo: 'Uma etapa de cada vez', texto: 'Fez a etapa em destaque? Toque em "Marcar como feita". A parte de segunda abre no laboratório, quando o professor liberar.' },
-  { titulo: 'Conclua a fase', texto: 'Com todas as etapas feitas, toque em "Concluir a fase". O professor confere e valida.' },
+  { titulo: 'Conclua a fase', texto: 'Com todas as etapas feitas, toque em "Concluir a fase". O professor confere e valida. Em "Meu caminho", na aba Fases, você acompanha tudo o que já fez.' },
 ];
 
 export const NOVIDADES = {

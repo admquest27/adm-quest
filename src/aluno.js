@@ -24,6 +24,7 @@ import {
 import { missoesVisiveis, idMissao, faltaResponder } from './missoes.js';
 import { htmlCartaoMissao, htmlMissao, gravarEntrega } from './missoesAluno.js';
 import { cartasVisiveis, idCarta } from './cartas.js';
+import { htmlCaminho } from './meuCaminho.js';
 import { htmlCartaoCarta, htmlCarta } from './cartasAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
 
@@ -40,7 +41,7 @@ export function iniciarAluno(user, opcoes = {}) {
     dados: null, editandoAvatar: false, acesso: false, escolha: { ...PADRAO }, abaAv: 'corpo', prevAv: { escolha: { ...PADRAO }, giro: 0, pulo: 0 }, pedidoAv: 0,
     turma: null, fases: [], mundo: null, mundoSel: null, mundoId: 'm1', mundos: {}, porMundo: {}, fasesTodas: [], progresso: {}, aval: {}, recados: [], faseAberta: null, aviso: '',
     eco: null, carteira: null, compras: null, naCarteira: false,
-    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(),
+    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases',
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
@@ -323,6 +324,8 @@ export function iniciarAluno(user, opcoes = {}) {
     const avisoConvite = pendentes.length ? `<p class="banner">Você tem ${pendentes.length === 1 ? 'um convite' : `${pendentes.length} convites`} para entrar num grupo. ${pendentes.map((g) => (ehGuilda(g.atividade) ? (rec.guildas ? 'Veja em Guilda.' : '') : `Veja na fase ${esc(st.fases.find((f) => f.id === g.atividade)?.codigo ?? '')}.`)).join(' ')}</p>` : '';
     const avisoConq = novas.length ? `<div class="conquista-nova" role="status"><span class="trofeu" aria-hidden="true">🏆</span><div><strong>Conquista desbloqueada!</strong>${novas.map((id) => `<p>${esc(conq[id]?.nome ?? id)}: ${esc(conq[id]?.texto ?? '')} (+${c.V.conquista} AdmBux)</p>`).join('')}</div><button id="ok-conquista" class="mini">Legal!</button></div>` : '';
     const recados = gerais.length ? `<h2>Recados do professor</h2><ul class="lista">${gerais.map((r) => `<li class="reg ${r.tipoAtitude === 'atencao' ? 'atencao' : ''}"><span class="nota">${dataCurta(r.criadoEm)} · ${esc(r.marca)}</span><p>${esc(r.texto)}</p></li>`).join('')}</ul>` : '';
+    const abas = `<div class="jg-filtros jg-abas-fases">${[['fases', 'Fases'], ['caminho', 'Meu caminho']].map(([id, r]) => `<button type="button" data-aba-fases="${id}" aria-pressed="${st.aba === id}">${r}</button>`).join('')}</div>`;
+    const caminho = st.aba === 'caminho' ? htmlCaminho({ bim: numeroDoMundo(st.mundoId), fases: st.fases, estados, progresso: st.progresso, aval: st.aval, recados: st.recados, missoes: missoesVisiveis(st.missoes), cartas: cartasVisiveis(st.cartas), entregas: st.entregas }) : null;
     mostrar(htmlTela({
       aba: 'fases', rec, selo: `MUNDO ${numeroDoMundo(st.mundoId)}`, titulo: st.mundo?.nome ?? 'Carregando...',
       direita: rec.admbux ? `<button type="button" id="abrir-carteira" class="jg-saldo" aria-label="Minhas AdmBux: ${c.saldo}">${c.saldo} AdmBux</button>` : '',
@@ -330,10 +333,10 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(st.dados.avatar, vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${abas}${caminho ?? `${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
-        ${recados}
+        ${recados}`}
         ${ver ? '' : '<div class="jg-rodape"><button type="button" id="ver-tutorial" class="link-btn">Como funciona o jogo</button><button type="button" id="sair" class="link-btn">Sair</button></div>'}`,
     }));
   }
@@ -556,6 +559,7 @@ export function iniciarAluno(user, opcoes = {}) {
         st.noMapa = destino === 'mapa'; st.naGuilda = destino === 'guilda'; st.naCarteira = destino === 'mochila';
         desenhar(); window.scrollTo(0, 0); return;
       }
+      if (b.dataset.abaFases) { st.aba = b.dataset.abaFases; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.mundo) { st.mundoSel = b.dataset.mundo; aplicarMundo(); st.faseAberta = null; st.aviso = ''; desenhar(); return; }
       if (b.dataset.mochila) { st.abasMochila = b.dataset.mochila; st.aviso = ''; desenhar(); return; }
       if (b.dataset.loja) { st.tipoLoja = b.dataset.loja; st.aviso = ''; desenhar(); return; }

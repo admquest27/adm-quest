@@ -160,3 +160,9 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 #app.jogo .ms-tarefa textarea:disabled { border-style: dashed; color: var(--suave); }
 .jg-missao.carta { background: #ffe3a3; }
 .jg-missao.carta.feita { background: var(--cartao); }
+/* Meu caminho */
+.cam-resumo { padding: 10px 12px; background: #fff1c4; border: 3px solid var(--tinta); font-size: 1.05rem; text-align: center; }
+.cam-itens { display: flex; flex-direction: column; gap: 10px; }
+.cam-mencoes { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; padding: 6px 10px; background: var(--cartao); border: 2px solid var(--borda); border-top: 0; font-size: 0.9rem; }
+.cam-mencoes .par { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#app.jogo .jg-fases li .nota { margin: 4px 2px 0; }
