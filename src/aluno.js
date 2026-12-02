@@ -25,6 +25,8 @@ import { missoesVisiveis, idMissao, faltaResponder } from './missoes.js';
 import { htmlCartaoMissao, htmlMissao, gravarEntrega } from './missoesAluno.js';
 import { cartasVisiveis, idCarta } from './cartas.js';
 import { htmlCaminho } from './meuCaminho.js';
+import { htmlCartaoEnquete, htmlEnquete, gravarEnquete, htmlSugestoes, gravarSugestao } from './vozAluno.js';
+import { enqueteCompleta, idEnquete } from './voz.js';
 import { htmlCartaoTrilha, htmlTrilha } from './trilhaAluno.js';
 import { htmlCartaoCarta, htmlCarta } from './cartasAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
@@ -42,7 +44,7 @@ export function iniciarAluno(user, opcoes = {}) {
     dados: null, editandoAvatar: false, acesso: false, escolha: { ...PADRAO }, abaAv: 'corpo', prevAv: { escolha: { ...PADRAO }, giro: 0, pulo: 0 }, pedidoAv: 0,
     turma: null, fases: [], mundo: null, mundoSel: null, mundoId: 'm1', mundos: {}, porMundo: {}, fasesTodas: [], progresso: {}, aval: {}, recados: [], faseAberta: null, aviso: '',
     eco: null, carteira: null, compras: null, naCarteira: false,
-    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false,
+    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false, sugestoes: [], enquetes: [], minhaEnquete: {}, sugestaoAberta: false, enqueteAberta: false, escolhaEnq: null,
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
@@ -83,7 +85,7 @@ export function iniciarAluno(user, opcoes = {}) {
   function ligarDados() {
     if (paradasAtivo.length) return;
     // não redesenha enquanto o aluno digita o nome da guilda (perderia o foco)
-    const redesenha = () => { const f = document.activeElement; if (st.dados?.status === 'ativo' && f?.id !== 'gd-nome' && !f?.dataset?.codigo && !(f?.dataset?.missao && !f.disabled)) desenhar(); };
+    const redesenha = () => { const f = document.activeElement; if (st.dados?.status === 'ativo' && f?.id !== 'gd-nome' && !f?.dataset?.codigo && !(f?.dataset?.missao && !f.disabled) && f?.id !== 'sg-texto' && !f?.dataset?.enq) desenhar(); };
     const turma = st.dados.turma;
     paradasAtivo = [
       onSnapshot(doc(db, 'turmas', turma), (s) => { st.chegou.add('turma'); st.turma = s.exists() ? s.data() : null; ligarMundos(redesenha); redesenha(); }, () => {}),
@@ -114,6 +116,9 @@ export function iniciarAluno(user, opcoes = {}) {
       onSnapshot(query(collection(db, 'cartas'), where('uid', '==', alvo), where('recolhida', '==', false)), (s) => { st.cartas = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
       onSnapshot(doc(db, 'trilhas', alvo), (s) => { st.trilha = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'trilhasMarcas', alvo), (s) => { st.trilhaMarcas = s.exists() ? s.data() : null; redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'sugestoes'), where('uid', '==', alvo)), (s) => { st.sugestoes = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'enquetes'), where('turma', '==', turma)), (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'enqueteRespostas'), where('uid', '==', alvo)), (s) => { st.minhaEnquete = Object.fromEntries(s.docs.map((d) => [d.data().enquete, d.data()])); redesenha(); }, () => {}),
       onSnapshot(doc(db, 'economia', 'geral'), (s) => { st.eco = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'carteiras', alvo), (s) => { st.carteira = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'compras', alvo), (s) => { st.compras = s.exists() ? s.data() : null; redesenha(); }, () => {}),
@@ -261,6 +266,8 @@ export function iniciarAluno(user, opcoes = {}) {
     if (st.missaoAberta) return telaMissao();
     if (st.cartaAberta) return telaCarta();
     if (st.trilhaAberta) return telaTrilha();
+    if (st.sugestaoAberta) return telaSugestoes();
+    if (st.enqueteAberta) return telaEnquete();
     if (st.noMapa && !temMapa(st.mundoId)) st.noMapa = false;
     if (st.noMapa) return telaMapa();
     mapa?.esconder();
@@ -328,6 +335,7 @@ export function iniciarAluno(user, opcoes = {}) {
     const avisoConvite = pendentes.length ? `<p class="banner">Você tem ${pendentes.length === 1 ? 'um convite' : `${pendentes.length} convites`} para entrar num grupo. ${pendentes.map((g) => (ehGuilda(g.atividade) ? (rec.guildas ? 'Veja em Guilda.' : '') : `Veja na fase ${esc(st.fases.find((f) => f.id === g.atividade)?.codigo ?? '')}.`)).join(' ')}</p>` : '';
     const avisoConq = novas.length ? `<div class="conquista-nova" role="status"><span class="trofeu" aria-hidden="true">🏆</span><div><strong>Conquista desbloqueada!</strong>${novas.map((id) => `<p>${esc(conq[id]?.nome ?? id)}: ${esc(conq[id]?.texto ?? '')} (+${c.V.conquista} AdmBux)</p>`).join('')}</div><button id="ok-conquista" class="mini">Legal!</button></div>` : '';
     const recados = gerais.length ? `<h2>Recados do professor</h2><ul class="lista">${gerais.map((r) => `<li class="reg ${r.tipoAtitude === 'atencao' ? 'atencao' : ''}"><span class="nota">${dataCurta(r.criadoEm)} · ${esc(r.marca)}</span><p>${esc(r.texto)}</p></li>`).join('')}</ul>` : '';
+    const enqueteAberta = st.enquetes.find((e) => e.mundo === st.mundoId && e.estado === 'aberta') ?? null;
     const abas = `<div class="jg-filtros jg-abas-fases">${[['fases', 'Fases'], ['caminho', 'Meu caminho']].map(([id, r]) => `<button type="button" data-aba-fases="${id}" aria-pressed="${st.aba === id}">${r}</button>`).join('')}</div>`;
     const caminho = st.aba === 'caminho' ? htmlCaminho({ bim: numeroDoMundo(st.mundoId), fases: st.fases, estados, progresso: st.progresso, aval: st.aval, recados: st.recados, missoes: missoesVisiveis(st.missoes), cartas: cartasVisiveis(st.cartas), entregas: st.entregas, trilha: st.trilha }) : null;
     mostrar(htmlTela({
@@ -337,11 +345,11 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(st.dados.avatar, vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${abas}${caminho ?? `${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${abas}${caminho ?? `${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
         ${recados}`}
-        ${ver ? '' : '<div class="jg-rodape"><button type="button" id="ver-tutorial" class="link-btn">Como funciona o jogo</button><button type="button" id="sair" class="link-btn">Sair</button></div>'}`,
+        ${ver ? '' : '<div class="jg-rodape"><button type="button" id="abrir-sugestoes" class="link-btn">Caixa de sugestões</button><button type="button" id="ver-tutorial" class="link-btn">Como funciona o jogo</button><button type="button" id="sair" class="link-btn">Sair</button></div>'}`,
     }));
   }
 
@@ -360,6 +368,18 @@ export function iniciarAluno(user, opcoes = {}) {
     const m = missoesVisiveis(st.missoes).find((x) => x.bim === st.missaoAberta);
     if (!m) { st.missaoAberta = null; return telaLista(); }
     mostrar(htmlMissao({ m, entrega: st.entregas[m.bim], rec: recursos(), ver, aviso: st.aviso }), 'centro alto');
+  }
+
+  function telaSugestoes() {
+    mostrar(htmlSugestoes({ lista: st.sugestoes, mundo: st.mundoId, rec: recursos(), ver, aviso: st.aviso }), 'centro alto');
+  }
+
+  function telaEnquete() {
+    const enq = st.enquetes.find((e) => e.mundo === st.mundoId && e.estado === 'aberta');
+    if (!enq) { st.enqueteAberta = false; return telaLista(); }
+    const resposta = st.minhaEnquete[enq.id];
+    st.escolhaEnq ??= { ...(resposta?.respostas ?? {}) };
+    mostrar(htmlEnquete({ enq, resposta: { respostas: st.escolhaEnq, existe: Boolean(resposta) }, rec: recursos(), ver, aviso: st.aviso }), 'centro alto');
   }
 
   function telaTrilha() {
@@ -564,7 +584,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.id === 'sair-ver') { mapa?.destruir(); mapa = null; opcoes.aoSair?.(); return; }
       if (b.dataset.nav) {
         const destino = b.dataset.nav;
-        st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.trilhaAberta = false; st.voltarMapa = false; st.montando = null; st.aviso = '';
+        st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.trilhaAberta = false; st.sugestaoAberta = false; st.enqueteAberta = false; st.escolhaEnq = null; st.voltarMapa = false; st.montando = null; st.aviso = '';
         st.noMapa = destino === 'mapa'; st.naGuilda = destino === 'guilda'; st.naCarteira = destino === 'mochila';
         desenhar(); window.scrollTo(0, 0); return;
       }
@@ -580,9 +600,12 @@ export function iniciarAluno(user, opcoes = {}) {
       }
       if (b.dataset.fase) { st.faseAberta = b.dataset.fase; st.etapas = {}; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.missaoAbrir) { st.missaoAberta = Number(b.dataset.missaoAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
+      if (b.id === 'abrir-sugestoes') { st.sugestaoAberta = true; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
+      if (b.hasAttribute('data-enquete-abrir')) { st.enqueteAberta = true; st.escolhaEnq = null; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
+      if (b.dataset.enqOp) { st.escolhaEnq = { ...(st.escolhaEnq ?? {}), [b.dataset.enqOp]: b.dataset.v }; desenhar(); return; }
       if (b.hasAttribute('data-trilha-abrir')) { st.trilhaAberta = true; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.cartaAbrir) { st.cartaAberta = Number(b.dataset.cartaAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
-      if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.trilhaAberta = false; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
+      if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.trilhaAberta = false; st.sugestaoAberta = false; st.enqueteAberta = false; st.escolhaEnq = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }
       if (b.id === 'abrir-carteira') { st.naCarteira = true; st.abasMochila = 'loja'; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.id === 'tut-prox') { if (st.tutorial >= TUTORIAL.length - 1) { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); } else st.tutorial += 1; desenhar(); return; }
       if (b.id === 'tut-pular') { st.tutorial = null; marcarVisto(`admq-tut-${alvo}`); desenhar(); return; }
@@ -607,6 +630,22 @@ export function iniciarAluno(user, opcoes = {}) {
         desenhar(); return;
       }
       if (ver) return;
+      if (b.hasAttribute('data-sugestao-enviar')) {
+        const texto = document.getElementById('sg-texto')?.value.trim() ?? '';
+        if (texto.length < 5) { aviso('Escreva a sua ideia com pelo menos 5 letras.'); return; }
+        document.activeElement?.blur();
+        await gravarSugestao({ uid: alvo, turma: st.dados.turma, mundo: st.mundoId, lista: st.sugestoes, tipo: document.getElementById('sg-tipo').value, texto });
+        aviso(''); return;
+      }
+      if (b.hasAttribute('data-enquete-enviar')) {
+        const enq = st.enquetes.find((e) => e.mundo === st.mundoId && e.estado === 'aberta');
+        const respostas = { ...(st.escolhaEnq ?? {}) };
+        const livre = app.querySelector('textarea[data-enq]'); if (livre) respostas[livre.dataset.enq] = livre.value.trim();
+        if (!enqueteCompleta(enq, respostas)) { aviso('Escolha uma opção nas duas primeiras perguntas.'); return; }
+        document.activeElement?.blur();
+        await gravarEnquete({ enq, uid: alvo, turma: st.dados.turma, respostas });
+        st.enqueteAberta = false; st.escolhaEnq = null; aviso(''); return;
+      }
       if (b.id === 'concluir') { await alternarConcluida(st.faseAberta); return; }
       if (b.hasAttribute('data-missao-enviar')) { await enviarMissao(); return; }
       if (b.hasAttribute('data-missao-reabrir')) { await salvarMissao({ enviada: false }); return; }

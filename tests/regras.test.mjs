@@ -660,3 +660,38 @@ test('Trilha do Viajante: o aluno lê a própria e só marca o que fez, sem mexe
   await assertFails(getDoc(doc(aluno('outro1'), 'trilhasMarcas/ativo1')));
   await assertFails(deleteDoc(doc(a, 'trilhasMarcas/ativo1')));
 });
+
+test('Sugestões: o aluno cria até 3 por mundo, só lê as próprias e não muda o status', async () => {
+  const a = aluno('ativo1');
+  const sug = (n, extra = {}) => ({ uid: 'ativo1', turma: '1A', mundo: 'm1', n, tipo: 'avatar', texto: 'Uma roupa de astronauta', status: 'nova', resposta: '', criadaEm: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(a, 'sugestoes/ativo1_m1_1'), sug(1)));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m1_4'), sug(4)));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m1_2'), sug(1)));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m1_2'), sug(2, { status: 'aprovada' })));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m1_2'), sug(2, { texto: 'x' })));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m1_2'), sug(2, { tipo: 'insulto' })));
+  await assertFails(setDoc(doc(a, 'sugestoes/ativo1_m2_1'), sug(1, { mundo: 'm2' })));
+  await assertFails(setDoc(doc(aluno('outro1'), 'sugestoes/ativo1_m1_3'), sug(3)));
+  await assertFails(updateDoc(doc(a, 'sugestoes/ativo1_m1_1'), { status: 'aprovada' }));
+  await assertSucceeds(updateDoc(doc(prof(), 'sugestoes/ativo1_m1_1'), { status: 'aprovada', resposta: 'Boa!' }));
+  await assertSucceeds(getDocs(query(collection(a, 'sugestoes'), where('uid', '==', 'ativo1'))));
+  await assertFails(getDoc(doc(aluno('outro1'), 'sugestoes/ativo1_m1_1')));
+});
+
+test('Enquete: o aluno responde uma vez por enquete aberta da própria turma', async () => {
+  const p = prof();
+  await setDoc(doc(p, 'enquetes/1A_m1'), { turma: '1A', mundo: 'm1', estado: 'aberta', perguntas: [] });
+  await setDoc(doc(p, 'enquetes/1B_m1'), { turma: '1B', mundo: 'm1', estado: 'aberta', perguntas: [] });
+  const a = aluno('ativo1');
+  const resp = (extra = {}) => ({ uid: 'ativo1', turma: '1A', enquete: '1A_m1', respostas: { q1: 'm1f1', q2: 'jogo', q3: 'ok' }, em: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(a, 'enqueteRespostas/1A_m1_ativo1'), resp()));
+  await assertSucceeds(setDoc(doc(a, 'enqueteRespostas/1A_m1_ativo1'), resp({ respostas: { q1: 'm1f2', q2: 'din' } })));
+  await assertFails(setDoc(doc(a, 'enqueteRespostas/1B_m1_ativo1'), resp({ enquete: '1B_m1' })));
+  await assertFails(setDoc(doc(a, 'enqueteRespostas/1A_m1_outro1'), resp({ uid: 'outro1' })));
+  await assertFails(setDoc(doc(a, 'enqueteRespostas/1A_m1_ativo1'), resp({ respostas: { q3: 'x'.repeat(401) } })));
+  await assertFails(getDoc(doc(aluno('outro1'), 'enqueteRespostas/1A_m1_ativo1')));
+  await updateDoc(doc(p, 'enquetes/1A_m1'), { estado: 'fechada' });
+  await assertFails(setDoc(doc(a, 'enqueteRespostas/1A_m1_ativo1'), resp()));
+  await assertSucceeds(getDoc(doc(a, 'enquetes/1A_m1')));
+  await assertFails(getDoc(doc(a, 'enquetes/1B_m1')));
+});

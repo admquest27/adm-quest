@@ -168,3 +168,5 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 #app.jogo .jg-fases li .nota { margin: 4px 2px 0; }
 .jg-missao.trilha { background: #dcebc9; }
 .ms-tarefa.ok { background: #eef6e4; border-color: #2f7d3d; }
+.jg-missao.enquete { background: #e2ecfb; }
+.ms-tarefa select { width: 100%; box-sizing: border-box; min-height: 44px; }

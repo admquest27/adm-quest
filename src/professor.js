@@ -28,6 +28,7 @@ import { formatar } from './agenda.js';
 import { htmlSala, tratarSala, faseDaSala, gravarPendentes } from './salaProfessor.js';
 import { htmlHoje } from './hojeProfessor.js';
 import { htmlTrilhaProfessor, tratarTrilha } from './trilhasProfessor.js';
+import { htmlVoz, tratarVoz, mudarVoz } from './vozProfessor.js';
 import { nomeDe, comNomes, nomeValido, ordenarAlunos } from './alunos.js';
 import { icone, abas, resumoFase, rosto, aviso } from './professorComum.js';
 import './professor.css';
@@ -153,7 +154,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -166,6 +167,9 @@ export function iniciarProfessor(user, opcoes = {}) {
     dosAlunos('cartas', (s) => { st.cartas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('trilhas', (s) => { st.trilhas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('trilhasMarcas', (s) => { st.trilhasMarcas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
+    dosAlunos('sugestoes', (s) => { st.sugestoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
+    dosAlunos('enquetes', (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
+    dosAlunos('enqueteRespostas', (s) => { st.enqueteRespostas = s.docs.map((d) => d.data()); desenhar(); });
     dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('votos', (s) => { st.votos = s.docs.map((d) => d.data()); desenhar(); });
@@ -302,7 +306,8 @@ export function iniciarProfessor(user, opcoes = {}) {
     const radar = new Map(calcularRadar(st).map((x) => [x.aluno.uid, x]));
     const vista = st.sub.alunos;
     const topo = `<div class="px-cab"><div><h1>Alunos</h1><p class="px-sub">${ativos.length} ativo(s)${pendentes.length ? ` · ${pendentes.length} esperando aprovação` : ''}</p></div>
-      ${abas('sub', vista, [['lista', 'Turma'], ['radar', `Sem registro (${radar.size})`], ['guildas', 'Guildas']])}</div>`;
+      ${abas('sub', vista, [['lista', 'Turma'], ['radar', `Sem registro (${radar.size})`], ['guildas', 'Guildas'], ['voz', 'Voz da turma']])}</div>`;
+    if (vista === 'voz') return `${topo}${htmlVoz(st, ativos)}`;
     if (vista === 'guildas') return `${topo}${htmlGrupos(st, { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(turmaAtual(), st.mundoId), faseId: null, ativos, titulo: 'Guildas deste mundo' })}`;
     const estados = turmaAtual()?.estadoFases ?? {};
     const abertas = st.fases.filter((f) => !f.arquivada && ['aberta', 'encerrada'].includes(estados[f.id]));
@@ -592,6 +597,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       if (acao === 'zerar-teste') { await zerarTeste(); return; }
       if (acao.startsWith('pc-')) { const p = planoAgenda(); if (p) await tratarPctd(acao, b, { st, p, desenhar, turma: turmaAtual() }); return; }
       if (acao.startsWith('fc-')) { await tratarFechamento(acao, b, { st, dlg, ativos: ativosDaTurma(), turma: turmaAtual(), desenhar }); return; }
+      if (acao.startsWith('vz-')) { await tratarVoz(acao, b, st, ativosDaTurma(), desenhar); return; }
       if (acao.startsWith('tv-')) { await tratarTrilha(acao, b, st); return; }
       if (acao.startsWith('vt-')) { await tratarVotacao(acao, b, st); return; }
       if (acao.startsWith('cs-')) { if ((await tratarCastelo(acao, b, st, falha)) === 'desenhar') desenhar(); return; }
@@ -640,6 +646,7 @@ export function iniciarProfessor(user, opcoes = {}) {
   app.onchange = async (e) => {
     try {
       if (await mudarConfigGrupos(e.target, st)) return;
+      if (await mudarVoz(e.target)) return;
       if (e.target.dataset?.pc && (await mudarPctd(e.target, st, planoAgenda()))) return;
       const fc = await mudarFechamento(e.target, st);
       if (fc) { if (fc === 'desenhar') desenhar(); return; }
@@ -801,7 +808,7 @@ export function iniciarProfessor(user, opcoes = {}) {
 
   // ---------- janelas ----------
   async function docsDoAluno(uid) {
-    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
+    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas', 'sugestoes', 'enqueteRespostas'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
     return lista.flatMap((s) => s.docs);
   }
 

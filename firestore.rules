@@ -528,6 +528,48 @@ service cloud.firestore {
       allow delete: if ehProfessor();
     }
 
+    // Caixa de sugestões: texto livre que só o professor e o próprio autor leem. Até 3 por mundo (o número entra no id).
+    match /sugestoes/{id} {
+      allow read: if ehProfessor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if ehProfessor() || ativo()
+        && request.resource.data.keys().hasOnly(['uid', 'turma', 'mundo', 'n', 'tipo', 'texto', 'status', 'resposta', 'criadaEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.turma == meuAluno().turma
+        && request.resource.data.mundo is string && request.resource.data.mundo.matches('^m[0-9]{1,2}$')
+        && mundoLiberado(request.resource.data.mundo)
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 3
+        && id == request.auth.uid + '_' + request.resource.data.mundo + '_' + string(request.resource.data.n)
+        && request.resource.data.tipo in ['avatar', 'personagem', 'mapa', 'atividade', 'outro']
+        && request.resource.data.texto is string && request.resource.data.texto.size() >= 5 && request.resource.data.texto.size() <= 280
+        && request.resource.data.status == 'nova'
+        && request.resource.data.resposta == ''
+        && request.resource.data.criadaEm == request.time;
+      allow update: if ehProfessor();
+      allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
+    }
+
+    // Enquete do fim do mundo: o professor abre e fecha; o aluno responde uma vez (pode mudar enquanto aberta).
+    match /enquetes/{id} {
+      allow read: if ehProfessor() || (ativo() && resource.data.turma == meuAluno().turma);
+      allow write: if ehProfessor();
+    }
+
+    match /enqueteRespostas/{id} {
+      allow read: if ehProfessor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create, update: if ehProfessor() || ativo()
+        && request.resource.data.keys().hasOnly(['uid', 'turma', 'enquete', 'respostas', 'em'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.turma == meuAluno().turma
+        && request.resource.data.enquete is string
+        && id == request.resource.data.enquete + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/enquetes/$(request.resource.data.enquete)).data.turma == meuAluno().turma
+        && get(/databases/$(database)/documents/enquetes/$(request.resource.data.enquete)).data.estado == 'aberta'
+        && request.resource.data.respostas is map && request.resource.data.respostas.size() <= 5
+        && request.resource.data.respostas.get('q3', '') is string && request.resource.data.respostas.get('q3', '').size() <= 400
+        && request.resource.data.em == request.time;
+      allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
+    }
+
     // Configurações do professor (data do último backup): só ele.
     match /config/{id} {
       allow read, write: if ehProfessor();

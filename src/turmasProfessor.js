@@ -5,11 +5,11 @@ import { collection, doc, getDoc, getDocs, query, where, writeBatch, updateDoc }
 import { db } from './firebase.js';
 
 // coleções cujos documentos dizem de que turma são
-export const DA_TURMA = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'votacoes', 'votos', 'acertos', 'grupos', 'vagas', 'perfis', 'segredos', 'compras', 'carteiras', 'nomes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas'];
+export const DA_TURMA = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'votacoes', 'votos', 'acertos', 'grupos', 'vagas', 'perfis', 'segredos', 'compras', 'carteiras', 'nomes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas', 'sugestoes', 'enquetes', 'enqueteRespostas'];
 // coleções com um documento por aluno, com o id do aluno
 export const DO_ALUNO = ['nomes', 'perfis', 'segredos', 'compras', 'carteiras'];
 // o que conta como histórico de uma turma real
-export const HISTORICO = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas'];
+export const HISTORICO = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas', 'sugestoes', 'enqueteRespostas'];
 
 // Pura: o que a tela oferece para a turma.
 export const podeExcluir = (turma, alunos) => turma.teste === true || !alunos.some((a) => a.turma === turma.id);
