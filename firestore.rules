@@ -506,6 +506,28 @@ service cloud.firestore {
       allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
     }
 
+    // Trilha do Viajante: o professor monta e confirma; o aluno lê a própria e marca o que fez (em outro documento,
+    // para não poder alterar o que o professor definiu).
+    match /trilhas/{uid} {
+      allow read: if ehProfessor() || (logado() && request.auth.uid == uid);
+      allow create, update: if ehProfessor();
+      allow delete: if ehProfessor();
+    }
+
+    match /trilhasMarcas/{uid} {
+      allow read: if ehProfessor() || (logado() && request.auth.uid == uid);
+      allow create, update: if ehProfessor() || ativo()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'turma', 'feitos', 'atualizadoEm'])
+        && request.resource.data.uid == uid
+        && request.resource.data.turma == meuAluno().turma
+        && request.resource.data.feitos is map
+        && request.resource.data.feitos.size() <= 40
+        && exists(/databases/$(database)/documents/trilhas/$(uid))
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if ehProfessor();
+    }
+
     // Configurações do professor (data do último backup): só ele.
     match /config/{id} {
       allow read, write: if ehProfessor();

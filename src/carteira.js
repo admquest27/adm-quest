@@ -73,7 +73,7 @@ export function htmlCarteira({ c, eco, compras, avatar, mundoAtual, ver, aviso, 
     conquistas: () => `${ganhas ? `<ul class="lista conquistas">${ganhas}</ul>` : '<p class="nota">Nenhuma ainda. Elas aparecem de surpresa.</p>'}
       ${escondidas > 0 ? `<p class="nota">Ainda há ${escondidas} conquista(s) escondida(s).</p>` : ''}
       <details class="mais"><summary>Como ganhar AdmBux</summary>
-        <p>Fase validada pelo professor: ${V.fase}. Missão Pessoal recebida: ${V.missao}. Cada bônus feito numa fase validada: ${V.bonus}. Atitude positiva registrada pelo professor: ${V.atitude}. Conquista: ${V.conquista}. No fim de cada mundo, quem guardou AdmBux recebe ${Math.round(V.rendimento * 100)}% do saldo como rendimento da poupança. A menção nunca vale AdmBux.</p></details>
+        <p>Fase validada pelo professor: ${V.fase}. Missão Pessoal recebida: ${V.missao}. Fase da Trilha do Viajante confirmada: ${V.trilha}. Cada bônus feito numa fase validada: ${V.bonus}. Atitude positiva registrada pelo professor: ${V.atitude}. Conquista: ${V.conquista}. No fim de cada mundo, quem guardou AdmBux recebe ${Math.round(V.rendimento * 100)}% do saldo como rendimento da poupança. A menção nunca vale AdmBux.</p></details>
       <h2>Extrato</h2>
       <p class="nota">Entrou ${c.entradas} · Saiu ${c.saidas}</p>
       ${extrato ? `<ul class="extrato">${extrato}</ul>` : '<p class="nota">Nada por aqui ainda. Conclua uma fase e espere o professor validar.</p>'}`,

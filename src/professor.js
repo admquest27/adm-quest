@@ -27,6 +27,7 @@ import { htmlTerrenos, abrirTerreno } from './terrenosProfessor.js';
 import { formatar } from './agenda.js';
 import { htmlSala, tratarSala, faseDaSala, gravarPendentes } from './salaProfessor.js';
 import { htmlHoje } from './hojeProfessor.js';
+import { htmlTrilhaProfessor, tratarTrilha } from './trilhasProfessor.js';
 import { nomeDe, comNomes, nomeValido, ordenarAlunos } from './alunos.js';
 import { icone, abas, resumoFase, rosto, aviso } from './professorComum.js';
 import './professor.css';
@@ -152,7 +153,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -163,6 +164,8 @@ export function iniciarProfessor(user, opcoes = {}) {
     dosAlunos('fechamentos', (s) => { st.fechamentos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('missoes', (s) => { st.missoes = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('cartas', (s) => { st.cartas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
+    dosAlunos('trilhas', (s) => { st.trilhas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
+    dosAlunos('trilhasMarcas', (s) => { st.trilhasMarcas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('votos', (s) => { st.votos = s.docs.map((d) => d.data()); desenhar(); });
@@ -288,7 +291,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       const a = st.alunos.find((x) => x.uid === st.fichaUid);
       if (a) {
         const ficha = htmlEstatisticas({ ...st, painelVista: { tipo: 'aluno', id: a.uid } }).replace(/<button class="mini" data-acao="painel-voltar">← Painel<\/button>/, '');
-        return `<div class="linha-btn"><button class="px-btn" data-acao="ficha-voltar">← Alunos</button><button class="px-btn" data-acao="editar" data-uid="${esc(a.uid)}">Editar cadastro</button><button class="px-btn" data-acao="admbux" data-uid="${esc(a.uid)}">🪙 ${carteiraDoAluno(st, a.uid).saldo} AdmBux</button></div><div class="px-card">${ficha}</div>`;
+        return `<div class="linha-btn"><button class="px-btn" data-acao="ficha-voltar">← Alunos</button><button class="px-btn" data-acao="editar" data-uid="${esc(a.uid)}">Editar cadastro</button><button class="px-btn" data-acao="admbux" data-uid="${esc(a.uid)}">🪙 ${carteiraDoAluno(st, a.uid).saldo} AdmBux</button></div>${htmlTrilhaProfessor(st, a)}<div class="px-card">${ficha}</div>`;
       }
       st.fichaUid = null;
     }
@@ -589,6 +592,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       if (acao === 'zerar-teste') { await zerarTeste(); return; }
       if (acao.startsWith('pc-')) { const p = planoAgenda(); if (p) await tratarPctd(acao, b, { st, p, desenhar, turma: turmaAtual() }); return; }
       if (acao.startsWith('fc-')) { await tratarFechamento(acao, b, { st, dlg, ativos: ativosDaTurma(), turma: turmaAtual(), desenhar }); return; }
+      if (acao.startsWith('tv-')) { await tratarTrilha(acao, b, st); return; }
       if (acao.startsWith('vt-')) { await tratarVotacao(acao, b, st); return; }
       if (acao.startsWith('cs-')) { if ((await tratarCastelo(acao, b, st, falha)) === 'desenhar') desenhar(); return; }
       if (acao.startsWith('gr-')) { await tratarGrupos(acao, b, { st, dlg, ativos: ativosDaTurma(), falha }); return; }
@@ -797,7 +801,7 @@ export function iniciarProfessor(user, opcoes = {}) {
 
   // ---------- janelas ----------
   async function docsDoAluno(uid) {
-    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'missoes', 'entregas', 'cartas'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
+    const lista = await Promise.all(['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas'].map((c) => getDocs(query(collection(db, c), where('uid', '==', uid)))));
     return lista.flatMap((s) => s.docs);
   }
 

@@ -20,7 +20,7 @@ export function habilidadesDoMundo(bim, fases, aval) {
 
 const dia = (ts) => (ts?.toMillis ? new Date(ts.toMillis()).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 
-export function htmlCaminho({ bim, fases, estados, progresso, aval, recados, missoes = [], cartas = [], entregas = {} }) {
+export function htmlCaminho({ bim, fases, estados, progresso, aval, recados, missoes = [], cartas = [], entregas = {}, trilha = null }) {
   const abertas = fases.filter((f) => ['aberta', 'encerrada'].includes(estados[f.id] ?? 'trancada') && f.tipo !== 'excel');
   const sit = (f) => situacao(f, progresso[f.id], aval[f.id], estados[f.id]);
   const validadas = abertas.filter((f) => sit(f) === 'validada').length;
@@ -40,6 +40,7 @@ export function htmlCaminho({ bim, fases, estados, progresso, aval, recados, mis
   const linhaHab = (h) => `<li><span>${esc(h.nome)}</span>${h.mencao ? `<span class="chip m-${esc(h.mencao)}">${esc(NOME_HAB[h.mencao])}</span>` : `<span class="chip">${h.semFase ? 'Avaliada no fechamento' : 'Sem avaliação ainda'}</span>`}</li>`;
 
   const itens = [
+    ...(trilha ? [`<button type="button" class="jg-missao trilha" data-trilha-abrir><span class="selo-carta" aria-hidden="true">⛰</span><span class="txt"><strong>Trilha do Viajante</strong><small>${trilha.itens.filter((i) => trilha.confirmados?.[i.id]).length} de ${trilha.itens.length} confirmados</small></span></button>`] : []),
     ...cartas.map((c) => `<button type="button" class="jg-missao carta ${c.lidaEm ? 'feita' : ''}" data-carta-abrir="${c.bim}"><span class="selo-carta" aria-hidden="true">✦</span><span class="txt"><strong>Carta do ${c.bim}º bimestre</strong><small>${c.lidaEm ? 'Já lida' : 'Nova'}</small></span></button>`),
     ...missoes.map((m) => `<button type="button" class="jg-missao ${m.recebida ? 'feita' : ''}" data-missao-abrir="${m.bim}"><span class="selo-carta" aria-hidden="true">✉</span><span class="txt"><strong>Missão Pessoal do ${m.bim}º bimestre</strong><small>${m.recebida ? 'Concluída' : entregas[m.bim]?.enviada ? 'Enviada' : 'Para fazer'}</small></span></button>`),
   ];

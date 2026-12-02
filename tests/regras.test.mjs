@@ -644,3 +644,19 @@ test('Carta do Bimestre: o aluno lê só a própria, não recolhida, e só marca
   await assertFails(getDoc(doc(a, 'cartas/ativo1_1')));
   await assertFails(updateDoc(doc(a, 'cartas/ativo1_1'), { lidaEm: serverTimestamp() }));
 });
+
+test('Trilha do Viajante: o aluno lê a própria e só marca o que fez, sem mexer na definição', async () => {
+  const p = prof();
+  await assertSucceeds(setDoc(doc(p, 'trilhas/ativo1'), { uid: 'ativo1', turma: '1A', itens: [{ id: 'bv', tipo: 'boasvindas', titulo: 'x' }], confirmados: {} }));
+  await assertSucceeds(setDoc(doc(p, 'trilhas/outro1'), { uid: 'outro1', turma: '1B', itens: [], confirmados: {} }));
+  const a = aluno('ativo1');
+  await assertSucceeds(getDoc(doc(a, 'trilhas/ativo1')));
+  await assertFails(getDoc(doc(a, 'trilhas/outro1')));
+  await assertFails(updateDoc(doc(a, 'trilhas/ativo1'), { confirmados: { bv: 1 } }));
+  const marca = (extra = {}) => ({ uid: 'ativo1', turma: '1A', feitos: { bv: true }, atualizadoEm: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(a, 'trilhasMarcas/ativo1'), marca(), { merge: true }));
+  await assertFails(setDoc(doc(a, 'trilhasMarcas/ativo1'), marca({ confirmados: { bv: 1 } }), { merge: true }));
+  await assertFails(setDoc(doc(a, 'trilhasMarcas/outro1'), marca({ uid: 'outro1', turma: '1B' })));
+  await assertFails(getDoc(doc(aluno('outro1'), 'trilhasMarcas/ativo1')));
+  await assertFails(deleteDoc(doc(a, 'trilhasMarcas/ativo1')));
+});

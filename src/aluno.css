@@ -166,3 +166,5 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 .cam-mencoes { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; padding: 6px 10px; background: var(--cartao); border: 2px solid var(--borda); border-top: 0; font-size: 0.9rem; }
 .cam-mencoes .par { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 #app.jogo .jg-fases li .nota { margin: 4px 2px 0; }
+.jg-missao.trilha { background: #dcebc9; }
+.ms-tarefa.ok { background: #eef6e4; border-color: #2f7d3d; }

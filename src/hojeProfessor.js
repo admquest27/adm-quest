@@ -7,6 +7,7 @@ import { calcularRadar } from './registros.js';
 import { diasDesde } from './backup.js';
 import { nomeCurto } from './alunos.js';
 import { turmaAtual, estadoDe, resumoFase } from './professorComum.js';
+import { semTrilha } from './trilhasProfessor.js';
 
 const TIPO = { din: 'Dinâmica na sala', cons: 'Segunda no laboratório' };
 
@@ -56,6 +57,8 @@ export function htmlHoje(st) {
     const r = resumoFase(st, f);
     if (r.paraValidar) lista.push(pendencia('azul', `${r.paraValidar} para validar`, `${esc(f.codigo)} · ${esc(f.nome)}`, 'Validar', `data-acao="ir-sala" data-id="${esc(f.id)}" data-filtro="validar"`));
   }
+  const novos = semTrilha(st, st.alunos.filter((a) => a.turma === st.turma && a.status === 'ativo'));
+  if (novos.length) lista.push(pendencia('azul', `${novos.length} aluno(s) entraram depois de fases essenciais`, `${novos.slice(0, 3).map((a) => esc(nomeCurto(a))).join(', ')}${novos.length > 3 ? ` e mais ${novos.length - 3}` : ''}: crie a Trilha do Viajante na ficha`, 'Ver', `data-acao="ficha-aluno" data-uid="${esc(novos[0].uid)}"`));
   const radar = calcularRadar(st);
   if (radar.length) lista.push(pendencia('verm', `${radar.length} aluno(s) sem registro há mais de duas semanas`, `${radar.slice(0, 3).map((x) => esc(nomeCurto(x.aluno))).join(', ')}${radar.length > 3 ? ` e mais ${radar.length - 3}` : ''}`, 'Ver', 'data-acao="ir-radar"'));
   if (st.cal && !st.plano?.horarios) lista.push(pendencia('', 'Horário real da turma não definido', 'Sem ele o roteiro não mostra a hora certa', 'Definir', 'data-acao="ir" data-v="planejar" data-sub="calendario"'));
