@@ -27,6 +27,9 @@ export function normalizar(av) {
 // Só os campos que vão para o banco.
 export const paraSalvar = (av) => { const n = normalizar(av); const r = { v: 2 }; for (const c of CAMPOS) r[c] = n[c]; return r; };
 
+// Mesmas roupas iniciais de vestuario.js (repetidas aqui para este arquivo não depender daquele).
+const INICIAIS_DO_CATALOGO = { cima: ['camiseta', 'polo', 'manga', 'regata'], baixo: ['calca', 'bermuda', 'saia', 'legging'], pes: ['tenis', 'sapato', 'sandalia'] };
+
 let catP = null;
 export const catalogo = () => (catP ??= fetch(BASE + 'catalogo.json').then((r) => { if (!r.ok) throw new Error('catálogo'); return r.json(); }).catch((e) => { catP = null; throw e; }));
 
@@ -137,13 +140,14 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') 
 }
 
 // Avatar sorteado (botão "Surpresa" e moradores do mapa).
-export async function sortear(rnd = Math.random) {
+export async function sortear(rnd = Math.random, soIniciais = false) {
   const cat = await catalogo();
   const um = (l) => l[Math.floor(rnd() * l.length)];
+  const roupa = (g) => (soIniciais ? cat.grupos[g].filter((p) => INICIAIS_DO_CATALOGO[g].includes(p.id)) : cat.grupos[g]);
   return {
     v: 2, pele: um(PELES)[0], rosto: um(cat.grupos.rosto).id, nariz: um(cat.grupos.nariz).id, sobrancelha: um(cat.grupos.sobrancelha).id,
     olhos: um(CORES_OLHOS)[0], cabelo: um(cat.grupos.cabelo).id, corCabelo: um(CORES_CABELO.slice(0, 11))[0],
-    cima: um(cat.grupos.cima).id, corCima: um(CORES_ROUPA)[0], baixo: um(cat.grupos.baixo).id, corBaixo: um(CORES_ROUPA)[0],
-    pes: um(cat.grupos.pes).id, corPes: um(CORES_ROUPA)[0],
+    cima: um(roupa('cima')).id, corCima: um(CORES_ROUPA)[0], baixo: um(roupa('baixo')).id, corBaixo: um(CORES_ROUPA)[0],
+    pes: um(roupa('pes')).id, corPes: um(CORES_ROUPA)[0],
   };
 }

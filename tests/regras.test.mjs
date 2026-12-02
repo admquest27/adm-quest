@@ -351,7 +351,8 @@ const semearLoja = () => env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'carteiras/ativo1'), { uid: 'ativo1', turma: '1A', premios: [{ valor: 10, motivo: 'x', em: 1 }] });
 });
 const compra = (id, preco, em = 1) => ({ id, preco, em });
-const baseCompras = (itens) => ({ uid: 'ativo1', turma: '1A', itens, usando: {}, atualizadoEm: serverTimestamp() });
+const baseCompras = (itens) => ({ uid: 'ativo1', turma: '1A', itens, ids: itens.map((i) => i.id), usando: {}, atualizadoEm: serverTimestamp() });
+const atualiza = (itens, extra = {}) => ({ itens, ids: itens.map((i) => i.id), atualizadoEm: serverTimestamp(), ...extra });
 
 test('AdmBux: aluno ativo lê a loja e a própria carteira; não lê a de outro nem escreve', async () => {
   await semearLoja();
@@ -368,14 +369,43 @@ test('AdmBux: compra com o preço da loja, um item por vez, sem apagar compras',
   await semearLoja();
   const db = aluno('ativo1');
   await assertSucceeds(setDoc(doc(db, 'compras/ativo1'), baseCompras([compra('t1', 30)])));
-  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { itens: [compra('t1', 30), compra('m1', 1, 2)], atualizadoEm: serverTimestamp() }));
-  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { itens: [compra('t1', 30), compra('m1', 60, 2), compra('m1', 60, 3)], atualizadoEm: serverTimestamp() }));
-  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { itens: [], atualizadoEm: serverTimestamp() }));
-  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { itens: [compra('t1', 30), compra('naoexiste', 0, 2)], atualizadoEm: serverTimestamp() }));
-  await assertSucceeds(updateDoc(doc(db, 'compras/ativo1'), { itens: [compra('t1', 30), compra('m1', 60, 2)], atualizadoEm: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('m1', 1, 2)])));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('m1', 60, 2), compra('m1', 60, 3)])));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), atualiza([])));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('naoexiste', 0, 2)])));
+  await assertSucceeds(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('m1', 60, 2)])));
   await assertSucceeds(updateDoc(doc(db, 'compras/ativo1'), { usando: { titulo: 't1' }, atualizadoEm: serverTimestamp() }));
   await assertFails(updateDoc(doc(db, 'compras/ativo1'), { usando: { coroa: 'x' }, atualizadoEm: serverTimestamp() }));
   await assertFails(deleteDoc(doc(db, 'compras/ativo1')));
+});
+
+test('Peças: só se veste o que foi comprado, e a lista de ids não pode ser inventada', async () => {
+  await semearLoja();
+  await setDoc(doc(env.authenticatedContext('prof', { professor: true }).firestore(), 'economia/geral'), { loja: { t1: { nome: 'CEO', tipo: 'titulo', preco: 30 }, 'p-chapeu-mago': { nome: 'Chapéu de mago', tipo: 'peca', slot: 'chapeu', peca: 'mago', preco: 40 } } });
+  const db = aluno('ativo1');
+  await assertSucceeds(setDoc(doc(db, 'compras/ativo1'), baseCompras([compra('t1', 30)])));
+  // vestir sem ter comprado
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { usando: { chapeu: 'p-chapeu-mago' }, atualizadoEm: serverTimestamp() }));
+  // inventar um id na lista sem comprar (a lista tem de crescer junto com as compras)
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { ids: ['t1', 'p-chapeu-mago'], usando: { chapeu: 'p-chapeu-mago' }, atualizadoEm: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('p-chapeu-mago', 40, 2)], { ids: ['t1', 't1'] })));
+  // comprar e vestir
+  await assertSucceeds(updateDoc(doc(db, 'compras/ativo1'), atualiza([compra('t1', 30), compra('p-chapeu-mago', 40, 2)], { usando: { chapeu: 'p-chapeu-mago' } })));
+  await assertSucceeds(updateDoc(doc(db, 'compras/ativo1'), { usando: { chapeu: '' }, atualizadoEm: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db, 'compras/ativo1'), { ids: ['t1'], atualizadoEm: serverTimestamp() }));
+});
+
+test('Peças: o perfil que os colegas leem só mostra peças compradas', async () => {
+  await semearLoja();
+  await semearGrupos();
+  const db = aluno('ativo1');
+  const perfil = (pecas) => ({ turma: '1A', apelido: 'Ana', visual: { titulo: '', pecas }, atualizadoEm: serverTimestamp() });
+  await assertFails(setDoc(doc(db, 'perfis/ativo1'), perfil({ chapeu: 'p-chapeu-mago' })));
+  await setDoc(doc(env.authenticatedContext('prof', { professor: true }).firestore(), 'economia/geral'), { loja: { 'p-chapeu-mago': { nome: 'Chapéu de mago', tipo: 'peca', slot: 'chapeu', peca: 'mago', preco: 40 } } });
+  await assertSucceeds(setDoc(doc(db, 'compras/ativo1'), baseCompras([compra('p-chapeu-mago', 40)])));
+  await assertSucceeds(setDoc(doc(db, 'perfis/ativo1'), perfil({ chapeu: 'p-chapeu-mago' })));
+  await assertFails(setDoc(doc(db, 'perfis/ativo1'), perfil({ coroa: 'p-chapeu-mago' })));
+  await assertSucceeds(setDoc(doc(db, 'perfis/ativo1'), perfil({})));
 });
 
 test('AdmBux: ninguém compra em nome de outro; o professor lê as compras', async () => {

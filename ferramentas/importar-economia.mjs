@@ -19,7 +19,7 @@ if (!chave || !arquivo) {
 const json = JSON.parse(readFileSync(arquivo, 'utf8'));
 if (json.formato !== 1 || typeof json.loja !== 'object') { console.error('Arquivo fora do formato da economia.'); process.exit(1); }
 for (const [id, i] of Object.entries(json.loja)) {
-  if (!/^[a-z0-9-]{2,30}$/.test(id) || !['titulo', 'moldura', 'fundo'].includes(i.tipo) || !Number.isInteger(i.preco) || i.preco < 0 || !i.nome) {
+  if (!/^[a-z0-9-]{2,30}$/.test(id) || !['titulo', 'moldura', 'fundo', 'peca'].includes(i.tipo) || !Number.isInteger(i.preco) || i.preco < 0 || !i.nome) {
     console.error(`Item inválido: ${id}`); process.exit(1);
   }
 }

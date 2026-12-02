@@ -224,6 +224,19 @@ service cloud.firestore {
       return v is string && v.size() <= 30;
     }
 
+    // Peça vestida no perfil: vazia ou comprada de verdade (confere com a lista de ids das compras do próprio aluno).
+    function pecaDoPerfilOk(p, k, uid) {
+      return !(k in p) || (p[k] is string && p[k].size() <= 30
+        && (p[k] == '' || (exists(/databases/$(database)/documents/compras/$(uid))
+            && get(/databases/$(database)/documents/compras/$(uid)).data.get('ids', []).hasAny([p[k]]))));
+    }
+
+    function pecasDoPerfilOk(p, uid) {
+      return p is map && p.keys().hasOnly(['cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
+        && pecaDoPerfilOk(p, 'cima', uid) && pecaDoPerfilOk(p, 'baixo', uid) && pecaDoPerfilOk(p, 'pes', uid)
+        && pecaDoPerfilOk(p, 'chapeu', uid) && pecaDoPerfilOk(p, 'oculos', uid) && pecaDoPerfilOk(p, 'barba', uid) && pecaDoPerfilOk(p, 'capa', uid);
+    }
+
     match /perfis/{uid} {
       allow read: if ehProfessor() || (ativo() && resource.data.turma == meuAluno().turma);
       allow create, update: if ehProfessor()
@@ -235,7 +248,8 @@ service cloud.firestore {
             && request.resource.data.get('avatar', null) == meuAluno().get('avatar', null)
             && (!('visual' in request.resource.data)
                 || (request.resource.data.visual is map
-                    && request.resource.data.visual.keys().hasOnly(['titulo', 'moldura', 'fundo'])
+                    && request.resource.data.visual.keys().hasOnly(['titulo', 'moldura', 'fundo', 'pecas'])
+                    && pecasDoPerfilOk(request.resource.data.visual.get('pecas', {}), uid)
                     && idLoja(request.resource.data.visual.get('titulo', ''))
                     && idLoja(request.resource.data.visual.get('moldura', ''))
                     && idLoja(request.resource.data.visual.get('fundo', ''))))
@@ -603,8 +617,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/economia/geral).data.loja.get(item.id, {}).get('preco', -1) == item.preco;
     }
 
-    function usandoValido(u) {
-      return u is map && u.keys().hasOnly(['moldura', 'fundo', 'titulo']);
+    // O que o aluno veste ou usa: cada espaço fica vazio ou com um item que ele comprou (a lista "ids" espelha as compras).
+    function usoOk(u, k, ids) {
+      return !(k in u) || (u[k] is string && u[k].size() <= 30 && (u[k] == '' || ids.hasAny([u[k]])));
+    }
+
+    function usandoValido(u, ids) {
+      return u is map && ids is list
+        && u.keys().hasOnly(['moldura', 'fundo', 'titulo', 'cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
+        && usoOk(u, 'moldura', ids) && usoOk(u, 'fundo', ids) && usoOk(u, 'titulo', ids) && usoOk(u, 'cima', ids) && usoOk(u, 'baixo', ids)
+        && usoOk(u, 'pes', ids) && usoOk(u, 'chapeu', ids) && usoOk(u, 'oculos', ids) && usoOk(u, 'barba', ids) && usoOk(u, 'capa', ids);
     }
 
     match /compras/{uid} {
@@ -612,25 +634,32 @@ service cloud.firestore {
 
       allow create: if ehProfessor() || ativo()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid', 'turma', 'itens', 'usando', 'atualizadoEm'])
+        && request.resource.data.keys().hasOnly(['uid', 'turma', 'itens', 'ids', 'usando', 'atualizadoEm'])
         && request.resource.data.uid == uid
         && request.resource.data.turma == meuAluno().turma
         && request.resource.data.itens is list
         && request.resource.data.itens.size() <= 1
         && (request.resource.data.itens.size() == 0 || itemValido(request.resource.data.itens[0]))
-        && usandoValido(request.resource.data.get('usando', {}))
+        && request.resource.data.ids is list
+        && request.resource.data.ids.size() == request.resource.data.itens.size()
+        && (request.resource.data.itens.size() == 0 || request.resource.data.ids[0] == request.resource.data.itens[0].id)
+        && usandoValido(request.resource.data.get('usando', {}), request.resource.data.ids)
         && request.resource.data.atualizadoEm == request.time;
 
       allow update: if ehProfessor() || ativo()
         && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'usando', 'atualizadoEm'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'ids', 'usando', 'atualizadoEm'])
+        && request.resource.data.ids is list
+        && request.resource.data.ids.size() == request.resource.data.itens.size()
+        && request.resource.data.ids.hasAll(resource.data.get('ids', []))
+        && (request.resource.data.itens.size() == resource.data.itens.size() || request.resource.data.ids[request.resource.data.ids.size() - 1] == request.resource.data.itens[request.resource.data.itens.size() - 1].id)
         && request.resource.data.itens is list
         && request.resource.data.itens.hasAll(resource.data.itens)
         && request.resource.data.itens.size() <= 200
         && (request.resource.data.itens.size() == resource.data.itens.size()
             || (request.resource.data.itens.size() == resource.data.itens.size() + 1
                 && itemValido(request.resource.data.itens[request.resource.data.itens.size() - 1])))
-        && usandoValido(request.resource.data.get('usando', {}))
+        && usandoValido(request.resource.data.get('usando', {}), request.resource.data.ids)
         && request.resource.data.atualizadoEm == request.time;
 
       allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));

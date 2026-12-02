@@ -62,7 +62,7 @@ export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoCorreio, aoVol
     const [modulo, seg, folhaAvatar] = await Promise.all([
       import('./mapa/cena.js'),
       getDoc(doc(db, 'segredos', alvo)).catch(() => null),
-      folha(st.dados?.avatar, 'walk').catch(() => null),
+      folha(st.avatarVestido ?? st.dados?.avatar, 'walk').catch(() => null),
     ]);
     if (destruido) return;
     // deixa a tela de carregamento aparecer antes do trabalho pesado

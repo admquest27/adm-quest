@@ -27,6 +27,8 @@ import { cartasVisiveis, idCarta } from './cartas.js';
 import { htmlCaminho } from './meuCaminho.js';
 import { htmlCartaoEnquete, htmlEnquete, gravarEnquete, htmlSugestoes, gravarSugestao } from './vozAluno.js';
 import { enqueteCompleta, idEnquete } from './voz.js';
+import { vestir, pecasDoPerfil, perfilVestido } from './vestuario.js';
+import { espacoDe } from './carteira.js';
 import { htmlCartaoTrilha, htmlTrilha } from './trilhaAluno.js';
 import { htmlCartaoCarta, htmlCarta } from './cartasAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
@@ -277,6 +279,10 @@ export function iniciarAluno(user, opcoes = {}) {
 
   // Mapa por cima da lista; a lista continua sendo o caminho simples (e o de quem tem celular mais fraco).
   function telaMapa() {
+    // se o aluno trocou de peça, o personagem do mapa é refeito
+    const veste = JSON.stringify(avatarEmUso());
+    if (mapa && st.vesteDoMapa && st.vesteDoMapa !== veste) { mapa.destruir(); mapa = null; }
+    st.vesteDoMapa = veste; st.avatarVestido = avatarEmUso();
     if (!mapa) {
       mapa = criarMapaAluno({
         alvo, ver, turma: st.dados.turma,
@@ -344,7 +350,7 @@ export function iniciarAluno(user, opcoes = {}) {
       aba: 'fases', rec, selo: `MUNDO ${numeroDoMundo(st.mundoId)}`, titulo: st.mundo?.nome ?? 'Carregando...',
       direita: rec.admbux ? `<button type="button" id="abrir-carteira" class="jg-saldo" aria-label="Minhas AdmBux: ${c.saldo}">${c.saldo} AdmBux</button>` : '',
       corpo: `<div class="cab-aluno ${vis.fundo ? `tem-fundo fundo-${esc(vis.fundo)}` : ''}">
-          ${avatarComMoldura(st.dados.avatar, vis.moldura)}
+          ${avatarComMoldura(avatarEmUso(), vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
         ${seletor}${abas}${caminho ?? `${roleta ? `<div class="jg-missao roleta"><span class="selo-carta" aria-hidden="true">★</span><span class="txt"><strong>Roleta do Destino</strong><small>A turma ganhou: ${esc(roleta.resultado)}</small></span></div>` : ''}${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
@@ -439,13 +445,13 @@ export function iniciarAluno(user, opcoes = {}) {
         : `<p class="nota">Você ainda não está numa guilda. ${rec.guildas ? 'Toque em Guilda, no menu.' : 'O professor vai organizar as guildas.'}</p>`;
       return `<div class="bloco-grupo"><h2>Sua guilda nesta fase</h2>${corpo}</div>`;
     }
-    const ctx = { atv, cfg: configDaFase(st.turma, f), grupos: st.grupos, perfis: st.perfis, eu: alvo, ver, montando: st.montando?.atv === atv ? st.montando : null };
+    const ctx = { atv, cfg: configDaFase(st.turma, f), grupos: st.grupos, perfis: perfisVestidos(), eu: alvo, ver, montando: st.montando?.atv === atv ? st.montando : null };
     const tam = grupoDe(st.grupos, atv, alvo)?.limite ?? cfg.tamanho;
     return `<div class="bloco-grupo"><h2>${tam === 2 ? 'Sua dupla' : tam === 3 ? 'Seu trio' : 'Seu grupo'} nesta fase</h2>${htmlFormacao(ctx)}</div>`;
   }
 
   function ctxGuilda() {
-    return { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(st.turma, st.mundoId), grupos: st.grupos, perfis: st.perfis, eu: alvo, ver, montando: st.montando?.atv === atividadeGuilda(st.mundoId) ? st.montando : null, rascunho: st.rascunho, aviso: st.aviso, rec: recursos() };
+    return { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(st.turma, st.mundoId), grupos: st.grupos, perfis: perfisVestidos(), eu: alvo, ver, montando: st.montando?.atv === atividadeGuilda(st.mundoId) ? st.montando : null, rascunho: st.rascunho, aviso: st.aviso, rec: recursos() };
   }
 
   function telaGuilda() {
@@ -456,7 +462,7 @@ export function iniciarAluno(user, opcoes = {}) {
   function sincronizarPerfil() {
     if (ver || !st.dados?.avatar) return;
     const u = st.compras?.usando ?? {};
-    const perfil = { turma: st.dados.turma, apelido: st.dados.apelido, avatar: st.dados.avatar, visual: { titulo: u.titulo ?? '', moldura: u.moldura ?? '', fundo: u.fundo ?? '' } };
+    const perfil = { turma: st.dados.turma, apelido: st.dados.apelido, avatar: st.dados.avatar, visual: { titulo: u.titulo ?? '', moldura: u.moldura ?? '', fundo: u.fundo ?? '', pecas: pecasDoPerfil(u, st.eco?.loja ?? {}) } };
     const chave = JSON.stringify(perfil);
     if (chave === st.perfilEnviado) return;
     st.perfilEnviado = chave;
@@ -491,12 +497,16 @@ export function iniciarAluno(user, opcoes = {}) {
     if (acao === 'confirmar') { await confirmarProposta(g, alvo); }
   }
 
+  // O avatar com as peças da loja que o aluno veste agora, e o dos colegas com as peças deles.
+  const avatarEmUso = () => vestir(st.dados?.avatar ?? {}, st.compras?.usando ?? {}, st.eco?.loja ?? {});
+  const perfisVestidos = () => Object.fromEntries(Object.entries(st.perfis).map(([u, p]) => [u, perfilVestido(p, st.eco?.loja ?? {})]));
+
   function carteira() {
     return calcularCarteira({ fases: st.fasesTodas, progresso: st.progresso, aval: st.aval, recados: st.recados, carteira: st.carteira, compras: st.compras, missoes: st.missoes, trilha: st.trilha, eco: st.eco });
   }
 
   function telaCarteira() {
-    mostrar(htmlCarteira({ c: carteira(), eco: st.eco, compras: st.compras, avatar: st.dados.avatar, mundoAtual: mundoAtual(st.turma), ver, aviso: st.aviso, rec: recursos(), aba: st.abasMochila, tipo: st.tipoLoja }), 'centro alto');
+    mostrar(htmlCarteira({ c: carteira(), eco: st.eco, compras: st.compras, avatar: avatarEmUso(), avatarBase: st.dados.avatar, mundoAtual: mundoAtual(st.turma), ver, aviso: st.aviso, rec: recursos(), aba: st.abasMochila, tipo: st.tipoLoja }), 'centro alto');
   }
 
   async function comprar(id) {
@@ -507,18 +517,21 @@ export function iniciarAluno(user, opcoes = {}) {
     if (!confirm(`Comprar ${item.nome} por ${item.preco} AdmBux? O seu saldo fica em ${c.saldo - item.preco}.`)) return;
     const novo = { id, preco: item.preco, em: Date.now() };
     const ref2 = doc(db, 'compras', alvo);
-    if (!st.compras) await setDoc(ref2, { uid: alvo, turma: st.dados.turma, itens: [novo], usando: { [item.tipo]: id }, atualizadoEm: serverTimestamp() });
-    else await updateDoc(ref2, { itens: arrayUnion(novo), [`usando.${item.tipo}`]: id, atualizadoEm: serverTimestamp() });
+    const espaco = espacoDe(item);
+    if (!st.compras) await setDoc(ref2, { uid: alvo, turma: st.dados.turma, itens: [novo], ids: [id], usando: { [espaco]: id }, atualizadoEm: serverTimestamp() });
+    else await updateDoc(ref2, { itens: arrayUnion(novo), ids: [...(st.compras.itens ?? []).map((x) => x.id), id], [`usando.${espaco}`]: id, atualizadoEm: serverTimestamp() });
     aviso('');
   }
 
   async function usar(id, tipo) {
     const emUso = st.compras?.usando?.[tipo] === id;
-    await updateDoc(doc(db, 'compras', alvo), { [`usando.${tipo}`]: emUso ? '' : id, atualizadoEm: serverTimestamp() });
+    // compras antigas ainda não têm a lista de ids (ela é o que as regras conferem ao vestir uma peça)
+    await updateDoc(doc(db, 'compras', alvo), { ids: (st.compras?.itens ?? []).map((x) => x.id), [`usando.${tipo}`]: emUso ? '' : id, atualizadoEm: serverTimestamp() });
   }
 
   function telaAvatar() {
     st.prevAv.escolha = st.escolha;
+    st.prevAv.vestir = (av) => vestir(av, st.compras?.usando ?? {}, st.eco?.loja ?? {});
     const pedido = ++st.pedidoAv;
     const rolagem = window.scrollY; const painel = document.querySelector('.av-painel')?.scrollTop ?? 0; const mesmaTela = Boolean(document.querySelector('.criador'));
     htmlCriador({ escolha: st.escolha, aba: st.abaAv, primeiraVez: !st.dados.avatar, erro: st.aviso })
@@ -659,7 +672,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.dataset.avAba) { st.abaAv = b.dataset.avAba; telaAvatar(); return; }
       if (b.dataset.avGiro) { st.prevAv.giro += Number(b.dataset.avGiro); return; }
       if (b.dataset.avPulo) { st.prevAv.pulo = 24; return; }
-      if (b.id === 'av-surpresa') { st.escolha = await sortear(); telaAvatar(); return; }
+      if (b.id === 'av-surpresa') { st.escolha = await sortear(Math.random, true); telaAvatar(); return; }
       if (b.id === 'av-tentar') { telaAvatar(); return; }
       if (b.id === 'cancelar') { st.editandoAvatar = false; desenhar(); return; }
       if (b.id === 'salvar') {

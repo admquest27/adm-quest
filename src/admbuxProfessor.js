@@ -1,9 +1,10 @@
 // AdmBux do lado do professor: saldo e extrato de cada aluno, prêmios e rendimento da poupança.
 import { nomeDe, nomeCurto } from './alunos.js';
-import { doc, setDoc, writeBatch, arrayUnion, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, writeBatch, arrayUnion, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { esc } from './ui.js';
 import { calcularCarteira, rendimentoDe, CONQUISTAS } from './economia.js';
+import { PECAS_LOJA, pecasFaltando, ROTULO_SLOT } from './vestuario.js';
 
 // Os dados do professor vêm indexados por uid_fase; a carteira precisa deles por fase, de um aluno só.
 export function carteiraDoAluno(st, uid) {
@@ -73,7 +74,33 @@ export function htmlAdmBuxMais(st, ativos) {
     <h3>Rendimento da poupança</h3>
     <p class="nota">No fim do mundo, cada aluno recebe ${Math.round((st.eco.valores?.rendimento ?? 0.1) * 100)}% do saldo guardado. Pague uma vez só, na semana de fechamento.</p>
     ${pagos.length ? `<p class="nota">Já pago para ${pagos.length} aluno(s) neste mundo.</p>` : ''}
-    <button class="botao secundario" data-acao="admbux-rendimento">Pagar o rendimento do mundo</button>`;
+    <button class="botao secundario" data-acao="admbux-rendimento">Pagar o rendimento do mundo</button>
+    ${htmlPecas(st)}`;
+}
+
+// Peças do avatar: carregar as que faltam na loja, ajustar o preço e tirar da venda o que não quiser.
+function htmlPecas(st) {
+  const faltam = pecasFaltando(st.eco.loja);
+  const lista = Object.entries(st.eco.loja ?? {}).filter(([, i]) => i.tipo === 'peca').sort(([, a], [, b]) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  return `<h3>Peças do avatar</h3>
+    <p class="nota">Chapéus, óculos, capas e roupas extras que o aluno compra na loja e veste. O criador de avatar oferece só as roupas simples. Você pode mudar o preço e tirar qualquer peça da venda (quem já comprou continua com ela).</p>
+    ${faltam.length ? `<div class="alerta"><strong>${faltam.length} peça(s) ainda não estão na loja</strong><div class="linha-btn"><button class="botao" data-acao="admbux-pecas">Colocar na loja</button></div></div>` : ''}
+    <ul class="fech-lista">${lista.map(([id, i]) => `<li class="rl-premio"><span><strong>${esc(i.nome)}</strong> <span class="nota">${esc(ROTULO_SLOT[i.slot] ?? '')}</span></span>
+      <label>Preço <input type="number" min="0" max="500" step="5" value="${i.preco}" data-ab="preco" data-id="${esc(id)}" style="width:5em"></label>
+      <label class="check"><input type="checkbox" data-ab="ativo" data-id="${esc(id)}" ${i.ativo === false ? '' : 'checked'}> À venda</label></li>`).join('')}</ul>`;
+}
+
+export async function carregarPecas(st) {
+  const novos = Object.fromEntries(pecasFaltando(st.eco.loja).map((id) => [`loja.${id}`, PECAS_LOJA[id]]));
+  if (Object.keys(novos).length) await updateDoc(doc(db, 'economia', 'geral'), novos);
+}
+
+export async function mudarPecas(el) {
+  if (!el?.dataset?.ab) return false;
+  const campo = el.dataset.ab === 'preco' ? 'preco' : 'ativo';
+  const valor = campo === 'preco' ? Math.max(0, Math.min(500, Math.round(Number(el.value) || 0))) : el.checked;
+  await updateDoc(doc(db, 'economia', 'geral'), { [`loja.${el.dataset.id}.${campo}`]: valor });
+  return true;
 }
 
 export async function pagarRendimento(st, ativos) {

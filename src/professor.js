@@ -11,7 +11,7 @@ import {
 import { abrirRegistros, atualizarRegistros, registrosAbertos, calcularRadar } from './registros.js';
 import { htmlEstatisticas } from './estatisticas.js';
 import { abrirRespostasTurma, abrirRespostasAluno, temCampos } from './respostas.js';
-import { carteiraDoAluno, abrirAdmBux, htmlAdmBuxMais, pagarRendimento } from './admbuxProfessor.js';
+import { carteiraDoAluno, abrirAdmBux, htmlAdmBuxMais, pagarRendimento, carregarPecas, mudarPecas } from './admbuxProfessor.js';
 import { htmlVotacaoProfessor, tratarVotacao } from './votacoes.js';
 import { htmlFechamento, htmlAno, tratarFechamento, mudarFechamento, lerArquivoTextos } from './fechamentoProfessor.js';
 import { fazerBackup, htmlSecaoBackup, lerArquivoBackup, restaurar } from './backup.js';
@@ -631,6 +631,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       }
       else if (acao === 'editar') { abrirEdicao(b.dataset.uid); }
       else if (acao === 'admbux') { e.stopPropagation(); abrirAdmBux(st, dlg, b.dataset.uid); }
+      else if (acao === 'admbux-pecas') { await carregarPecas(st); }
       else if (acao === 'admbux-rendimento') { const m = await pagarRendimento(st, ativosDaTurma()); if (m) falha(m); }
       else if (acao === 'registros') { e.stopPropagation(); abrirRegistros(st, dlg, b.dataset.uid, null); }
       else if (acao === 'registros-fase') { abrirRegistros(st, dlg, b.dataset.uid, st.faseSel); }
@@ -666,6 +667,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       if (await mudarConfigGrupos(e.target, st)) return;
       if (await mudarVoz(e.target)) return;
       if (await mudarRoleta(e.target, st)) return;
+      if (await mudarPecas(e.target)) return;
       if (e.target.dataset?.pc && (await mudarPctd(e.target, st, planoAgenda()))) return;
       const fc = await mudarFechamento(e.target, st);
       if (fc) { if (fc === 'desenhar') desenhar(); return; }

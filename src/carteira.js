@@ -3,8 +3,11 @@ import { esc } from './ui.js';
 import { htmlTela } from './jogo.js';
 import { imgAvatar } from './avatar.js';
 import { CONQUISTAS, itensDaLoja, podeComprar } from './economia.js';
+import { vestir, ROTULO_SLOT } from './vestuario.js';
 
-const TIPOS = { titulo: 'Títulos', moldura: 'Molduras', fundo: 'Fundos do cartão' };
+const TIPOS = { titulo: 'Títulos', moldura: 'Molduras', fundo: 'Fundos do cartão', peca: 'Peças do avatar' };
+// Onde o item fica guardado em "usando": as peças, no espaço delas; o resto, no próprio tipo.
+export const espacoDe = (i) => (i.tipo === 'peca' ? i.slot : i.tipo);
 const data = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 const moeda = (n) => `${n} AdmBux`;
 
@@ -21,10 +24,11 @@ export const avatarComMoldura = (avatar, estilo, classe = 'avatar p') => `<span 
 function previa(i, avatar) {
   if (i.tipo === 'titulo') return `<span class="titulo-aluno">${esc(i.nome)}</span>`;
   if (i.tipo === 'moldura') return avatarComMoldura(avatar, i.estilo);
+  if (i.tipo === 'peca') return imgAvatar(vestir(avatar, { [i.slot]: i.id }, { [i.id]: i }), 'avatar-corpo-m', ['chapeu', 'oculos', 'barba'].includes(i.slot) ? 'retrato' : 'corpo');
   return `<span class="amostra-fundo fundo-${esc(i.estilo)}"></span>`;
 }
 
-export function htmlCarteira({ c, eco, compras, avatar, mundoAtual, ver, aviso, rec = {}, aba = 'loja', tipo = 'titulo' }) {
+export function htmlCarteira({ c, eco, compras, avatar, avatarBase = avatar, mundoAtual, ver, aviso, rec = {}, aba = 'loja', tipo = 'titulo' }) {
   const dicas = eco?.dicas ?? [];
   const dica = dicas.length ? dicas[Math.floor(Date.now() / 86400000) % dicas.length] : '';
   const usando = compras?.usando ?? {};
@@ -35,21 +39,21 @@ export function htmlCarteira({ c, eco, compras, avatar, mundoAtual, ver, aviso, 
 
   const cartao = (i) => {
     const meu = tenho.has(i.id);
-    const emUso = usando[i.tipo] === i.id;
+    const emUso = usando[espacoDe(i)] === i.id;
     const pode = podeComprar(i, c.saldo, compras);
     let botao;
     if (ver) botao = '';
-    else if (meu) botao = `<button class="mini ${emUso ? 'ok cheio' : ''}" data-usar="${esc(i.id)}" data-tipo="${esc(i.tipo)}">${emUso ? 'Em uso ✓' : 'Usar'}</button>`;
+    else if (meu) botao = `<button class="mini ${emUso ? 'ok cheio' : ''}" data-usar="${esc(i.id)}" data-tipo="${esc(espacoDe(i))}">${emUso ? 'Em uso ✓' : 'Usar'}</button>`;
     else botao = `<button class="mini ${pode.ok ? 'ok' : ''}" data-comprar="${esc(i.id)}" ${pode.ok ? '' : 'disabled'}>Comprar</button>${pode.ok ? '' : `<span class="nota">${esc(pode.motivo)}</span>`}`;
     return `<li class="item-loja ${meu ? 'meu' : ''}">
-      <div class="item-previa">${previa(i, avatar)}</div>
-      <div class="item-info"><strong>${esc(i.nome)}</strong>
+      <div class="item-previa">${previa(i, avatarBase)}</div>
+      <div class="item-info"><strong>${esc(i.nome)}</strong>${i.tipo === 'peca' ? `<span class="nota">${esc(ROTULO_SLOT[i.slot] ?? '')}</span>` : ''}
         <span class="preco">${meu ? 'Seu' : moeda(i.preco)}</span>
         ${i.limitado && !meu ? '<span class="chip limitado" title="Some da loja no fim do mundo">Só neste mundo</span>' : ''}</div>
       <div class="item-acao">${botao}</div></li>`;
   };
-  const lista = itens.filter((i) => i.tipo === tipo);
-  const loja = itens.length ? `<div class="jg-filtros">${Object.entries(TIPOS).map(([t, nome]) => `<button type="button" data-loja="${t}" aria-pressed="${t === tipo}">${nome.replace(' do cartão', '')}</button>`).join('')}</div>
+  const lista = itens.filter((i) => i.tipo === tipo).sort((a, b) => (tipo === 'peca' ? String(a.slot).localeCompare(String(b.slot)) : 0) || (a.ordem ?? 99) - (b.ordem ?? 99) || a.preco - b.preco);
+  const loja = itens.length ? `<div class="jg-filtros">${Object.entries(TIPOS).map(([t, nome]) => `<button type="button" data-loja="${t}" aria-pressed="${t === tipo}">${nome.replace(' do cartão', '').replace(' do avatar', '')}</button>`).join('')}</div>
     ${lista.length ? `<ul class="loja">${lista.map(cartao).join('')}</ul>` : '<p class="nota">Nada desta categoria por enquanto.</p>'}` : '';
 
   const textos = { ...CONQUISTAS, ...(eco?.conquistas ?? {}) };

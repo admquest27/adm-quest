@@ -2,6 +2,7 @@
 // As escolhas ficam em st.escolha (formato de avatar.js) e só vão para o banco no "Salvar".
 import { catalogo, folha, normalizar, imgAvatar, PELES, CORES_CABELO, CORES_OLHOS, CORES_ROUPA } from './avatar.js';
 import { esc } from './ui.js';
+import { opcoesIniciais } from './vestuario.js';
 
 export const ABAS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['roupa', 'Roupa']];
 
@@ -15,7 +16,7 @@ function cores(cat, campo, mat, lista, atual, titulo) {
 }
 function pecas(cat, grupo, av, titulo, modo) {
   return `<div class="av-linha"><b>${titulo}</b><div class="av-pecas av-m-${modo}" role="radiogroup" aria-label="${titulo}">
-    ${cat.grupos[grupo].map((p) => `<button type="button" class="av-peca" role="radio" aria-checked="${p.id === av[grupo]}" data-av-c="${grupo}" data-av-v="${p.id}" title="${esc(p.nome)}">${imgAvatar({ ...av, [grupo]: p.id }, 'av-mini', modo)}<span>${esc(p.nome)}</span></button>`).join('')}
+    ${opcoesIniciais(grupo, cat.grupos[grupo], av[grupo]).map((p) => `<button type="button" class="av-peca" role="radio" aria-checked="${p.id === av[grupo]}" data-av-c="${grupo}" data-av-v="${p.id}" title="${esc(p.nome)}">${imgAvatar({ ...av, [grupo]: p.id }, 'av-mini', modo)}<span>${esc(p.nome)}</span></button>`).join('')}
   </div></div>`;
 }
 
@@ -35,7 +36,8 @@ export async function htmlCriador({ escolha, aba = 'corpo', primeiraVez, erro = 
   } else {
     corpo = pecas(cat, 'cima', av, 'Parte de cima', 'corpo') + cores(cat, 'corCima', 'cloth', CORES_ROUPA, av.corCima, 'Cor da parte de cima')
       + pecas(cat, 'baixo', av, 'Parte de baixo', 'corpo') + cores(cat, 'corBaixo', 'cloth', CORES_ROUPA, av.corBaixo, 'Cor da parte de baixo')
-      + pecas(cat, 'pes', av, 'Calçado', 'corpo') + cores(cat, 'corPes', 'cloth', CORES_ROUPA, av.corPes, 'Cor do calçado');
+      + pecas(cat, 'pes', av, 'Calçado', 'corpo') + cores(cat, 'corPes', 'cloth', CORES_ROUPA, av.corPes, 'Cor do calçado')
+      + '<p class="nota">Mais roupas, chapéus, óculos e capas ficam na loja, em Mochila. As peças que você veste aparecem por cima destas.</p>';
   }
   return `<section class="cartao largo criador">
     <div class="av-barra">
@@ -75,7 +77,7 @@ export function animarPrevia(estado) {
   const passo = async () => {
     if (!cv.isConnected) return;
     t++;
-    const av = estado.escolha;
+    const av = estado.vestir ? estado.vestir(estado.escolha) : estado.escolha;
     const dir = GIRO[((estado.giro % 4) + 4) % 4];
     try {
       g.clearRect(0, 0, 64, 64);
