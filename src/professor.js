@@ -157,7 +157,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.roletas = []; st.gestosAvisos = []; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.roletas = []; st.gestosAvisos = []; st.corridas = []; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -174,6 +174,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     dosAlunos('enquetes', (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('enqueteRespostas', (s) => { st.enqueteRespostas = s.docs.map((d) => d.data()); desenhar(); });
     dosAlunos('gestosAvisos', (s) => { st.gestosAvisos = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
+    dosAlunos('corridas', (s) => { st.corridas = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('roletas', (s) => { st.roletas = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
@@ -430,6 +431,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       <p class="nota">Tudo é novo para os alunos. Ligue cada recurso quando a turma estiver pronta; o que acontece antes continua contando.</p>
       <ul class="lista">
         ${item('admbux', 'AdmBux, loja e conquistas', 'As moedas já são contadas desde a primeira fase validada; ao ligar, o aluno vê o saldo acumulado.')}
+        ${item('corrida', 'Corrida do Castelo', 'Minigame de corrida com o avatar do aluno (botão em Fases). Rende 2 AdmBux uma vez por dia, na primeira corrida acima de 100 m, com teto de 100 por mundo; o resto é só diversão e recorde pessoal.')}
         ${item('gestos', 'Gestos da guilda', 'Frases prontas e positivas entre os integrantes da guilda (um gesto por colega por dia). Só funciona com Guildas ligado. O aluno pode avisar você sobre um gesto.')}
         ${item('guildas', 'Guildas', 'Botão "Guilda" no menu: integrantes, nome e escudo. Os grupos de cada fase funcionam mesmo desligado.')}
       </ul>`;

@@ -796,3 +796,23 @@ test('Perfil: marcos da turma só como mapa pequeno', async () => {
   await assertFails(setDoc(doc(a, 'perfis/ativo1'), { ...p, marcos: 7 }));
   await assertFails(setDoc(doc(a, 'perfis/ativo1'), { ...p, marcos: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1, i: 1 } }));
 });
+
+test('Corrida: o recorde só cresce, o prêmio é uma chave por vez (a de hoje) e só com o recurso ligado', async () => {
+  const { diaDe } = await import('../src/gestos.js');
+  const dia = String(diaDe());
+  const doc1 = (extra = {}) => ({ uid: 'ativo1', turma: '1A', mundo: 'm1', recorde: 120, partidas: 1, dias: { [dia]: true }, atualizadoEm: serverTimestamp(), ...extra });
+  const a = aluno('ativo1');
+  await assertFails(setDoc(doc(a, 'corridas/ativo1_m1'), doc1())); // recurso desligado
+  await updateDoc(doc(prof(), 'turmas/1A'), { 'recursos.corrida': true });
+  await assertFails(setDoc(doc(a, 'corridas/ativo1_m2'), doc1())); // id não bate com o mundo
+  await assertFails(setDoc(doc(a, 'corridas/ativo1_m1'), doc1({ dias: { 20200101: true } }))); // dia que não é hoje
+  await assertFails(setDoc(doc(a, 'corridas/ativo1_m1'), doc1({ recorde: 'alto' })));
+  await assertFails(setDoc(doc(aluno('ativo2'), 'corridas/ativo1_m1'), doc1())); // em nome de outro
+  await assertSucceeds(setDoc(doc(a, 'corridas/ativo1_m1'), doc1()));
+  await assertFails(updateDoc(doc(a, 'corridas/ativo1_m1'), { recorde: 50, partidas: 2, atualizadoEm: serverTimestamp() })); // recorde não cai
+  await assertFails(updateDoc(doc(a, 'corridas/ativo1_m1'), { recorde: 200, partidas: 2, dias: { 20200102: true }, atualizadoEm: serverTimestamp() })); // apagaria o dia de hoje
+  await assertFails(updateDoc(doc(a, 'corridas/ativo1_m1'), { [`dias.20200102`]: true, recorde: 200, partidas: 2, atualizadoEm: serverTimestamp() })); // dia inventado
+  await assertSucceeds(updateDoc(doc(a, 'corridas/ativo1_m1'), { recorde: 200, partidas: 2, atualizadoEm: serverTimestamp() }));
+  await assertFails(getDoc(doc(aluno('outro1'), 'corridas/ativo1_m1')));
+  await assertSucceeds(getDoc(doc(prof(), 'corridas/ativo1_m1')));
+});

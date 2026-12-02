@@ -18,6 +18,7 @@ export function carteiraDoAluno(st, uid) {
     compras: st.compras?.[uid] ?? null,
     missoes: Object.values(st.missoes ?? {}).filter((m) => m.uid === uid),
     trilha: st.trilhas?.[uid] ?? null,
+    corridas: (st.corridas ?? []).filter((x) => x.uid === uid),
     eco: st.eco,
   });
 }

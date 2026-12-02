@@ -189,3 +189,12 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 .gesto-frase { font-weight: 800; }
 .selo-novo { padding: 1px 8px; font: 800 0.75rem var(--f-texto); color: #fff; background: #c0291c; border: 2px solid var(--tinta); }
 .gestos .mini.leve { background: transparent; }
+
+/* Corrida do Castelo */
+.corrida-tela { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px)); background: #1d1b2e; color: #f3ecd8; touch-action: none; }
+.corrida-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 440px; }
+.corrida-barra .mini { min-height: 44px; padding: 0 16px; border: 3px solid var(--tinta); background: var(--pergaminho); color: var(--tinta); font-weight: 800; }
+.corrida-info { font: 800 1rem var(--f-texto); color: #f4c542; }
+.corrida-palco { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; }
+.corrida-palco canvas { height: 100%; max-width: 100%; aspect-ratio: 360 / 560; border: 3px solid #3d3960; border-radius: 12px; touch-action: none; }
+.corrida-msg { min-height: 1.5em; margin: 0; font: 800 1rem var(--f-texto); color: #f4c542; text-align: center; }

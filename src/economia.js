@@ -2,11 +2,13 @@
 //
 // O saldo nunca é gravado: é calculado a partir do que o professor confirmou (fases validadas, atitudes
 // visíveis, prêmios e rendimentos na carteira) menos as compras do aluno. Assim ninguém dá moeda para si mesmo.
-// A menção nunca vale moeda.
+// A menção nunca vale moeda. Única exceção: o prêmio diário da Corrida do Castelo, que o aluno registra, limitado a
+// um dia por vez e a um teto por mundo (veja corridaRegras.js).
 import { etapasDe } from './fases.js';
 import { numeroDoMundo } from './mundos.js';
+import { diasComPremio, msDoDia } from './corridaRegras.js';
 
-export const VALORES_PADRAO = { fase: 10, missao: 10, trilha: 10, bonus: 5, atitude: 5, conquista: 15, rendimento: 0.1 };
+export const VALORES_PADRAO = { fase: 10, missao: 10, trilha: 10, bonus: 5, atitude: 5, conquista: 15, rendimento: 0.1, corrida: 2 };
 
 // Conquistas: a lógica fica aqui; nome e texto vêm do banco (economia/geral), com estes como reserva.
 export const CONQUISTAS = {
@@ -28,7 +30,7 @@ const ms = (ts) => (ts?.toMillis ? ts.toMillis() : typeof ts === 'number' ? ts :
 export const temConcluir = (f) => f.tipo !== 'chefao' && f.tipo !== 'excel';
 
 // Entrada: dados de UM aluno. progresso e aval indexados pela fase.
-export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recados = [], carteira = null, compras = null, missoes = [], trilha = null, eco = null }) {
+export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recados = [], carteira = null, compras = null, missoes = [], trilha = null, corridas = [], eco = null }) {
   const V = { ...VALORES_PADRAO, ...(eco?.valores ?? {}) };
   const linhas = [];
   const add = (quando, descricao, valor, tipo) => linhas.push({ quando, descricao, valor, tipo });
@@ -66,6 +68,9 @@ export function calcularCarteira({ fases = [], progresso = {}, aval = {}, recado
   for (const i of trilha?.itens ?? []) {
     if (i.tipo === 'fase' && trilha.confirmados?.[i.id] && !aval[i.fase]?.validada) add(Number(trilha.confirmados[i.id]) || 0, `Trilha do Viajante: ${i.titulo}`, V.trilha, 'trilha');
   }
+
+  // Corrida do Castelo: um prêmio pequeno por dia corrido, com teto por mundo
+  for (const c of corridas) for (const dia of diasComPremio(c, eco)) add(msDoDia(dia), `Corrida do Castelo (${String(dia).slice(6)}/${String(dia).slice(4, 6)})`, V.corrida, 'corrida');
 
   for (const p of carteira?.premios ?? []) add(ms(p.em), p.motivo || 'Prêmio do professor', Number(p.valor) || 0, 'premio');
   let cofre = null;

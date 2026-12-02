@@ -35,6 +35,7 @@ import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } fro
 import { muralDaTurma, marcosDoAluno } from './mural.js';
 import { diaDe, diasRecentes, recebidos as gestosRecebidos } from './gestos.js';
 import { htmlMural, htmlGestos, enviarGesto, avisarProfessor } from './gestosAluno.js';
+import { htmlCartaoCorrida, abrirCorrida } from './corridaAluno.js';
 
 // o que precisa ter chegado do banco antes de abrir o mapa
 const ESSENCIAIS = ['turma', 'mundo', 'fases', 'progresso', 'aval'];
@@ -51,7 +52,7 @@ export function iniciarAluno(user, opcoes = {}) {
     eco: null, carteira: null, compras: null, naCarteira: false,
     missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false, roleta: null, sugestoes: [], roletas: [], enquetes: [], minhaEnquete: {}, sugestaoAberta: false, enqueteAberta: false, escolhaEnq: null,
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
-    gestosRec: [], gestosEnv: [], gestoAberto: null, avisoGesto: '', vistoGestos: 0, vistoPendente: 0,
+    corridas: {}, gestosRec: [], gestosEnv: [], gestoAberto: null, avisoGesto: '', vistoGestos: 0, vistoPendente: 0,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
   try { st.vistoGestos = Number(localStorage.getItem(`admq-gestos-visto-${alvo}`)) || 0; } catch { /* sem armazenamento */ }
@@ -152,6 +153,7 @@ export function iniciarAluno(user, opcoes = {}) {
         st.perfis = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
         redesenha();
       }, () => {}),
+      onSnapshot(query(collection(db, 'corridas'), where('uid', '==', alvo)), (s) => { st.corridas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); redesenha(); }, () => {}),
       // gestos da guilda: os recebidos hoje e ontem e os que este aluno já enviou hoje
       onSnapshot(query(collection(db, 'gestos'), where('para', '==', alvo), where('dia', 'in', diasRecentes())), (s) => { st.gestosRec = s.docs.map(gestoDe); redesenha(); }, () => {}),
       onSnapshot(query(collection(db, 'gestos'), where('de', '==', alvo), where('dia', '==', diaDe())), (s) => { st.gestosEnv = s.docs.map(gestoDe); redesenha(); }, () => {}),
@@ -372,7 +374,7 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(avatarEmUso(), vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${abas}${caminho ?? `${roleta ? `<div class="jg-missao roleta"><span class="selo-carta" aria-hidden="true">★</span><span class="txt"><strong>Roleta do Destino</strong><small>A turma ganhou: ${esc(roleta.resultado)}</small></span></div>` : ''}${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${abas}${caminho ?? `${roleta ? `<div class="jg-missao roleta"><span class="selo-carta" aria-hidden="true">★</span><span class="txt"><strong>Roleta do Destino</strong><small>A turma ganhou: ${esc(roleta.resultado)}</small></span></div>` : ''}${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${rec.corrida ? htmlCartaoCorrida(st.corridas[`${alvo}_${st.mundoId}`]) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
         ${recados}`}
@@ -553,7 +555,7 @@ export function iniciarAluno(user, opcoes = {}) {
   const perfisVestidos = () => Object.fromEntries(Object.entries(st.perfis).map(([u, p]) => [u, perfilVestido(p, st.eco?.loja ?? {})]));
 
   function carteira() {
-    return calcularCarteira({ fases: st.fasesTodas, progresso: st.progresso, aval: st.aval, recados: st.recados, carteira: st.carteira, compras: st.compras, missoes: st.missoes, trilha: st.trilha, eco: st.eco });
+    return calcularCarteira({ fases: st.fasesTodas, progresso: st.progresso, aval: st.aval, recados: st.recados, carteira: st.carteira, compras: st.compras, missoes: st.missoes, trilha: st.trilha, corridas: Object.values(st.corridas), eco: st.eco });
   }
 
   function telaCarteira() {
@@ -669,6 +671,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.id === 'abrir-sugestoes') { st.sugestaoAberta = true; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.hasAttribute('data-enquete-abrir')) { st.enqueteAberta = true; st.escolhaEnq = null; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.enqOp) { st.escolhaEnq = { ...(st.escolhaEnq ?? {}), [b.dataset.enqOp]: b.dataset.v }; desenhar(); return; }
+      if (b.hasAttribute('data-corrida-abrir')) { await abrirCorrida({ alvo, turma: st.dados.turma, mundo: st.mundoId, avatar: avatarEmUso(), registro: st.corridas[`${alvo}_${st.mundoId}`], eco: st.eco, ver, mostrarAdmBux: Boolean(st.turma?.recursos?.admbux) }); return; }
       if (b.hasAttribute('data-trilha-abrir')) { st.trilhaAberta = true; st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.dataset.cartaAbrir) { st.cartaAberta = Number(b.dataset.cartaAbrir); st.aviso = ''; desenhar(); window.scrollTo(0, 0); return; }
       if (b.id === 'voltar') { st.faseAberta = null; st.missaoAberta = null; st.cartaAberta = null; st.trilhaAberta = false; st.sugestaoAberta = false; st.enqueteAberta = false; st.escolhaEnq = null; st.aviso = ''; if (st.voltarMapa) { st.voltarMapa = false; st.noMapa = true; } desenhar(); return; }

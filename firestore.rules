@@ -292,6 +292,33 @@ service cloud.firestore {
       allow delete: if ehProfessor();
     }
 
+    // Corrida do Castelo: recorde, número de partidas e os dias em que o prêmio diário foi registrado.
+    // O recorde e as partidas só crescem; os dias só ganham uma chave por vez, a de hoje. O professor liga o recurso na turma.
+    match /corridas/{cid} {
+      function dadosOk(d) {
+        return d.keys().hasOnly(['uid', 'turma', 'mundo', 'recorde', 'partidas', 'dias', 'atualizadoEm'])
+          && d.keys().hasAll(['uid', 'turma', 'mundo', 'recorde', 'partidas', 'dias', 'atualizadoEm'])
+          && d.uid == request.auth.uid
+          && d.mundo is string && d.mundo.size() <= 12
+          && cid == d.uid + '_' + d.mundo
+          && d.turma == meuAluno().turma
+          && d.recorde is int && d.recorde >= 0 && d.recorde <= 99999
+          && d.partidas is int && d.partidas >= 0 && d.partidas <= 99999
+          && d.dias is map && d.dias.size() <= 200
+          && d.atualizadoEm == request.time
+          && get(/databases/$(database)/documents/turmas/$(d.turma)).data.get('recursos', {}).get('corrida', false) == true;
+      }
+      allow read: if ehProfessor() || (ativo() && resource.data.uid == request.auth.uid);
+      allow create: if ativo() && dadosOk(request.resource.data) && request.resource.data.dias.keys().hasOnly([string(diaDeHoje())]);
+      allow update: if ativo() && dadosOk(request.resource.data)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.recorde >= resource.data.recorde
+        && request.resource.data.partidas >= resource.data.partidas
+        && request.resource.data.dias.keys().hasAll(resource.data.dias.keys())
+        && request.resource.data.dias.diff(resource.data.dias).addedKeys().hasOnly([string(diaDeHoje())]);
+      allow delete: if ehProfessor();
+    }
+
     // Aviso ao professor sobre um gesto recebido. Só quem recebeu avisa, e só o professor lê.
     match /gestosAvisos/{gid} {
       allow read, delete: if ehProfessor();
