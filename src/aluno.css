@@ -171,3 +171,21 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 .jg-missao.enquete { background: #e2ecfb; }
 .ms-tarefa select { width: 100%; box-sizing: border-box; min-height: 44px; }
 .jg-missao.roleta { background: #f4e1ff; cursor: default; }
+
+/* Torre da turma e gestos da guilda */
+.mural { display: flex; align-items: center; gap: 14px; padding: 12px; background: var(--cartao); border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta); }
+.mural-torre { flex: none; }
+.mural-texto { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mural-texto h2 { margin: 0; font: 800 1.1rem var(--f-titulo); color: var(--tinta); }
+.mural-texto p { margin: 0; }
+.mural-barra { height: 14px; background: #d8c498; border: 3px solid var(--tinta); }
+.mural-barra i { display: block; height: 100%; background: var(--ouro); }
+.gestos { display: flex; flex-direction: column; gap: 8px; }
+.gestos h2, .gestos h3 { margin: 0; font-family: var(--f-titulo); color: var(--tinta); }
+.gestos h3 { font-size: 1rem; margin-top: 4px; }
+.gesto-linha, .gesto-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; background: var(--cartao); border: 3px solid var(--tinta); }
+.gesto-frases { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.gesto-frases .mini { flex: 1 1 140px; }
+.gesto-frase { font-weight: 800; }
+.selo-novo { padding: 1px 8px; font: 800 0.75rem var(--f-texto); color: #fff; background: #c0291c; border: 2px solid var(--tinta); }
+.gestos .mini.leve { background: transparent; }

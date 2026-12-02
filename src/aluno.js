@@ -32,6 +32,9 @@ import { espacoDe } from './carteira.js';
 import { htmlCartaoTrilha, htmlTrilha } from './trilhaAluno.js';
 import { htmlCartaoCarta, htmlCarta } from './cartasAluno.js';
 import { mundosLiberados, mundoAtual, numeroDoMundo, temMapa, fasesDoMundo } from './mundos.js';
+import { muralDaTurma, marcosDoAluno } from './mural.js';
+import { diaDe, diasRecentes, recebidos as gestosRecebidos } from './gestos.js';
+import { htmlMural, htmlGestos, enviarGesto, avisarProfessor } from './gestosAluno.js';
 
 // o que precisa ter chegado do banco antes de abrir o mapa
 const ESSENCIAIS = ['turma', 'mundo', 'fases', 'progresso', 'aval'];
@@ -48,8 +51,18 @@ export function iniciarAluno(user, opcoes = {}) {
     eco: null, carteira: null, compras: null, naCarteira: false,
     missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false, roleta: null, sugestoes: [], roletas: [], enquetes: [], minhaEnquete: {}, sugestaoAberta: false, enqueteAberta: false, escolhaEnq: null,
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
+    gestosRec: [], gestosEnv: [], gestoAberto: null, avisoGesto: '', vistoGestos: 0, vistoPendente: 0,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
+  try { st.vistoGestos = Number(localStorage.getItem(`admq-gestos-visto-${alvo}`)) || 0; } catch { /* sem armazenamento */ }
+  const gestoDe = (d) => { const x = d.data(); return { id: d.id, ...x, em: x.em?.toMillis?.() ?? Date.now() }; };
+  const gestosOculto = () => { try { return localStorage.getItem(`admq-gestos-oculto-${alvo}`) === '1'; } catch { return false; } };
+  // gestos recebidos que valem para mostrar (recurso ligado e sem o "não mostrar" deste aparelho)
+  function gestosDaGuilda() {
+    const rec = st.turma?.recursos ?? {};
+    if (!rec.guildas || !rec.gestos || gestosOculto()) return { lista: [], novos: 0 };
+    return gestosRecebidos(st.gestosRec, diasRecentes(), st.vistoGestos);
+  }
   let paradasAtivo = [];
   let paradasMundo = {};
   let mapa = null;
@@ -62,6 +75,9 @@ export function iniciarAluno(user, opcoes = {}) {
     // bolinha no botão Guilda quando há convite para a guilda esperando resposta
     const atvG = atividadeGuilda(st.mundoId);
     if (!ver && !grupoDe(st.grupos, atvG, alvo) && convitesPara(st.grupos, atvG, alvo).length) app.querySelector('.jg-menu [data-nav="guilda"]')?.classList.add('com-aviso');
+    // gestos novos na guilda também acendem o botão; ao sair da página da guilda, os que apareceram contam como vistos
+    if (!st.naGuilda && st.vistoPendente > st.vistoGestos) { st.vistoGestos = st.vistoPendente; try { localStorage.setItem(`admq-gestos-visto-${alvo}`, String(st.vistoGestos)); } catch { /* sem armazenamento */ } }
+    if (!ver && !st.naGuilda && gestosDaGuilda().novos > 0) app.querySelector('.jg-menu [data-nav="guilda"]')?.classList.add('com-aviso');
   };
 
   mostrar(htmlCarregando());
@@ -136,6 +152,9 @@ export function iniciarAluno(user, opcoes = {}) {
         st.perfis = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
         redesenha();
       }, () => {}),
+      // gestos da guilda: os recebidos hoje e ontem e os que este aluno já enviou hoje
+      onSnapshot(query(collection(db, 'gestos'), where('para', '==', alvo), where('dia', 'in', diasRecentes())), (s) => { st.gestosRec = s.docs.map(gestoDe); redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'gestos'), where('de', '==', alvo), where('dia', '==', diaDe())), (s) => { st.gestosEnv = s.docs.map(gestoDe); redesenha(); }, () => {}),
     ];
   }
 
@@ -450,8 +469,17 @@ export function iniciarAluno(user, opcoes = {}) {
     return `<div class="bloco-grupo"><h2>${tam === 2 ? 'Sua dupla' : tam === 3 ? 'Seu trio' : 'Seu grupo'} nesta fase</h2>${htmlFormacao(ctx)}</div>`;
   }
 
+  // Torre da turma (meta coletiva do mundo), a partir dos perfis que a turma já lê
+  const muralAtual = () => muralDaTurma({ fases: st.fasesTodas, estados: st.turma?.estadoFases ?? {}, perfis: st.perfis, mundo: st.mundoId });
+
   function ctxGuilda() {
-    return { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(st.turma, st.mundoId), grupos: st.grupos, perfis: perfisVestidos(), eu: alvo, ver, montando: st.montando?.atv === atividadeGuilda(st.mundoId) ? st.montando : null, rascunho: st.rascunho, aviso: st.aviso, rec: recursos() };
+    const perfis = perfisVestidos();
+    const guilda = grupoDe(st.grupos, atividadeGuilda(st.mundoId), alvo);
+    const rec = st.turma?.recursos ?? {};
+    const recebidos = gestosDaGuilda();
+    st.vistoPendente = Math.max(st.vistoPendente, ...recebidos.lista.map((g) => g.em ?? 0));
+    const gestos = rec.gestos && guilda ? htmlGestos({ guilda, perfis, eu: alvo, ver, dia: diaDe(), enviados: st.gestosEnv, recebidos, visto: st.vistoGestos, abertoPara: st.gestoAberto, oculto: gestosOculto(), aviso: st.avisoGesto }) : '';
+    return { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(st.turma, st.mundoId), grupos: st.grupos, perfis, eu: alvo, ver, montando: st.montando?.atv === atividadeGuilda(st.mundoId) ? st.montando : null, rascunho: st.rascunho, aviso: st.aviso, rec: recursos(), htmlMural: htmlMural(muralAtual()), htmlGestos: gestos };
   }
 
   function telaGuilda() {
@@ -463,6 +491,9 @@ export function iniciarAluno(user, opcoes = {}) {
     if (ver || !st.dados?.avatar) return;
     const u = st.compras?.usando ?? {};
     const perfil = { turma: st.dados.turma, apelido: st.dados.apelido, avatar: st.dados.avatar, visual: { titulo: u.titulo ?? '', moldura: u.moldura ?? '', fundo: u.fundo ?? '', pecas: pecasDoPerfil(u, st.eco?.loja ?? {}) } };
+    // quantas fases da meta do mundo o aluno concluiu: a turma soma isso para acender a torre (só o total aparece)
+    if (ESSENCIAIS.every((k) => st.chegou.has(k))) perfil.marcos = { ...(st.perfis[alvo]?.marcos ?? {}), [st.mundoId]: marcosDoAluno(st.fasesTodas, st.turma?.estadoFases ?? {}, st.progresso, alvo, st.mundoId) };
+    else if (st.perfis[alvo]?.marcos) perfil.marcos = st.perfis[alvo].marcos;
     const chave = JSON.stringify(perfil);
     if (chave === st.perfilEnviado) return;
     st.perfilEnviado = chave;
@@ -495,6 +526,26 @@ export function iniciarAluno(user, opcoes = {}) {
       await proporNome(g, alvo, r); st.rascunho = null; aviso(''); return;
     }
     if (acao === 'confirmar') { await confirmarProposta(g, alvo); }
+  }
+
+  // Gestos da guilda: abrir as frases, enviar, avisar o professor ou esconder os recebidos neste aparelho.
+  async function acaoGesto(b) {
+    const acao = b.dataset.gesto;
+    const guilda = grupoDe(st.grupos, atividadeGuilda(st.mundoId), alvo);
+    const aviso = (t) => { st.avisoGesto = t; desenhar(); };
+    if (acao === 'abrir') { st.gestoAberto = st.gestoAberto === b.dataset.p ? null : b.dataset.p; st.avisoGesto = ''; desenhar(); return; }
+    if (acao === 'ocultar') { try { localStorage.setItem(`admq-gestos-oculto-${alvo}`, gestosOculto() ? '0' : '1'); } catch { /* sem armazenamento */ } desenhar(); return; }
+    if (acao === 'enviar') {
+      if (!guilda?.membros.includes(b.dataset.p)) return;
+      try { await enviarGesto({ de: alvo, para: b.dataset.p, turma: st.dados.turma, grupo: guilda.id, tipo: Number(b.dataset.t), dia: diaDe() }); st.gestoAberto = null; aviso('Gesto enviado.'); }
+      catch { st.gestoAberto = null; aviso('Não deu para enviar. Você já acenou para esse colega hoje ou o recurso foi desligado.'); }
+      return;
+    }
+    if (acao === 'avisar') {
+      const g = st.gestosRec.find((x) => x.id === b.dataset.id); if (!g) return;
+      if (!confirm('Avisar o professor sobre este gesto? Só ele vai ver o aviso.')) return;
+      try { await avisarProfessor(g, st.dados.turma); aviso('O professor foi avisado.'); } catch { aviso('Não deu para avisar agora. Tente de novo.'); }
+    }
   }
 
   // O avatar com as peças da loja que o aluno veste agora, e o dos colegas com as peças deles.
@@ -628,6 +679,7 @@ export function iniciarAluno(user, opcoes = {}) {
       if (b.dataset.novidade) { marcarVisto(`admq-nov-${alvo}-${b.dataset.novidade}`); desenhar(); return; }
       if (ver) return;
       if (b.dataset.grupo) { await acaoGrupo(b); return; }
+      if (b.dataset.gesto) { await acaoGesto(b); return; }
       if (b.dataset.votar) { const v = st.votacoes.find((x) => x.id === b.dataset.votar); if (v) await votar(v, b.dataset.op, alvo, st.dados.turma); return; }
       if (b.dataset.abrirBau) {
         const f = st.fases.find((x) => x.id === st.faseAberta);

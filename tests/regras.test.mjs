@@ -738,3 +738,61 @@ test('Roleta: o aluno só lê depois que ela girou e só da própria turma', asy
   await assertSucceeds(getDoc(doc(a, 'roletas/1A_m1')));
   await assertFails(updateDoc(doc(a, 'roletas/1A_m1'), { resultado: 'outro' }));
 });
+
+test('Gestos: só entre integrantes da mesma guilda, uma das seis frases, um por colega por dia e com o recurso ligado', async () => {
+  const { diaDe } = await import('../src/gestos.js');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'alunos/ativo2'), { turma: '1A', codigo: 'ABC12', apelido: 'Duda', status: 'ativo' });
+    await setDoc(doc(db, 'alunos/ativo3'), { turma: '1A', codigo: 'ABC12', apelido: 'Edu', status: 'ativo' });
+    await setDoc(doc(db, 'turmas/1A'), { nome: '1º ano A', codigo: 'ABC12', aberta: true, teste: false, recursos: { guildas: true, gestos: true }, estadoFases: {} });
+    await setDoc(doc(db, 'grupos/gu'), { turma: '1A', atividade: 'guilda-m1', membros: ['ativo1', 'ativo2'], convites: [], criador: 'ativo1' });
+    await setDoc(doc(db, 'grupos/fase'), { turma: '1A', atividade: 'm1f1', membros: ['ativo1', 'ativo3'], convites: [], criador: 'ativo1' });
+  });
+  const dia = diaDe();
+  const g = (de, para, extra = {}) => ({ de, para, turma: '1A', grupo: 'gu', tipo: 3, dia, em: serverTimestamp(), ...extra });
+  const a1 = aluno('ativo1');
+  await assertSucceeds(setDoc(doc(a1, `gestos/ativo1_ativo2_${dia}`), g('ativo1', 'ativo2')));
+  await assertFails(setDoc(doc(a1, `gestos/ativo1_ativo2_${dia}`), g('ativo1', 'ativo2', { tipo: 1 }))); // o gesto não se reescreve
+  await assertFails(setDoc(doc(a1, `gestos/ativo1_ativo2_${dia - 1}`), g('ativo1', 'ativo2', { dia: dia - 1 }))); // dia errado
+  await assertFails(setDoc(doc(a1, `gestos/ativo1_ativo3_${dia}`), g('ativo1', 'ativo3'))); // ativo3 não está na guilda
+  await assertFails(setDoc(doc(a1, `gestos/ativo1_ativo3_${dia}`), g('ativo1', 'ativo3', { grupo: 'fase' }))); // grupo de fase não vale
+  await assertFails(setDoc(doc(aluno('ativo2'), `gestos/ativo1_ativo2_${dia + 1}`), g('ativo1', 'ativo2', { dia: dia + 1 }))); // em nome de outro
+  await assertFails(setDoc(doc(aluno('ativo2'), `gestos/ativo2_ativo2_${dia}`), g('ativo2', 'ativo2'))); // para si mesmo
+  await assertFails(setDoc(doc(aluno('ativo2'), `gestos/ativo2_ativo1_${dia}`), g('ativo2', 'ativo1', { tipo: 9 }))); // frase que não existe
+  await assertSucceeds(setDoc(doc(aluno('ativo2'), `gestos/ativo2_ativo1_${dia}`), g('ativo2', 'ativo1', { tipo: 5 })));
+  // leitura: quem enviou e quem recebeu; o terceiro não
+  await assertSucceeds(getDoc(doc(a1, `gestos/ativo1_ativo2_${dia}`)));
+  await assertSucceeds(getDoc(doc(aluno('ativo2'), `gestos/ativo1_ativo2_${dia}`)));
+  await assertFails(getDoc(doc(aluno('ativo3'), `gestos/ativo1_ativo2_${dia}`)));
+  await assertSucceeds(getDocs(query(collection(a1, 'gestos'), where('para', '==', 'ativo1'), where('dia', '==', dia))));
+  await assertFails(getDocs(collection(a1, 'gestos')));
+  await assertFails(deleteDoc(doc(a1, `gestos/ativo1_ativo2_${dia}`)));
+  // recurso desligado pelo professor
+  await updateDoc(doc(prof(), 'turmas/1A'), { 'recursos.gestos': false });
+  await assertFails(setDoc(doc(aluno('ativo2'), `gestos/ativo2_ativo1_${dia}x`), g('ativo2', 'ativo1')));
+});
+
+test('Aviso de gesto: só quem recebeu avisa e só o professor lê', async () => {
+  const { diaDe } = await import('../src/gestos.js');
+  const dia = diaDe(); const gid = `ativo1_ativo2_${dia}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'alunos/ativo2'), { turma: '1A', codigo: 'ABC12', apelido: 'Duda', status: 'ativo' });
+    await setDoc(doc(db, `gestos/${gid}`), { de: 'ativo1', para: 'ativo2', turma: '1A', grupo: 'gu', tipo: 3, dia, em: new Date() });
+  });
+  const av = { gesto: gid, de: 'ativo1', para: 'ativo2', turma: '1A', tipo: 3, em: serverTimestamp() };
+  await assertFails(setDoc(doc(aluno('ativo1'), `gestosAvisos/${gid}`), { ...av, para: 'ativo1' })); // quem enviou não avisa
+  await assertFails(setDoc(doc(aluno('ativo2'), `gestosAvisos/${gid}`), { ...av, tipo: 4 })); // dados que não batem
+  await assertSucceeds(setDoc(doc(aluno('ativo2'), `gestosAvisos/${gid}`), av));
+  await assertFails(getDoc(doc(aluno('ativo2'), `gestosAvisos/${gid}`)));
+  await assertSucceeds(getDoc(doc(prof(), `gestosAvisos/${gid}`)));
+});
+
+test('Perfil: marcos da turma só como mapa pequeno', async () => {
+  const a = aluno('ativo1');
+  const p = { turma: '1A', apelido: 'Ana', avatar: null, atualizadoEm: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(a, 'perfis/ativo1'), { ...p, marcos: { m1: 3 } }));
+  await assertFails(setDoc(doc(a, 'perfis/ativo1'), { ...p, marcos: 7 }));
+  await assertFails(setDoc(doc(a, 'perfis/ativo1'), { ...p, marcos: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1, i: 1 } }));
+});

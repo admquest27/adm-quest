@@ -10,7 +10,7 @@ import { todasAsTexturas, iconesBarra } from './texturas.js';
 import { FOLHAS, ANIMADOS, PESSOAS, RECORTES, DIRECOES, LINHAS, LPC_PECAS, LPC_ENFEITES, LPC_OBJETOS } from './arte.js';
 import { desenharMuralha } from './muralha.js';
 import { desenharAviao, AVIAO_FUMACA } from './aviao.js';
-import { desenharCastelo, CASTELO_LUZES, CASTELO_MASTROS } from './castelo.js';
+import { desenharCastelo, CASTELO_LUZES, CASTELO_MASTROS, JANELAS_MURAL } from './castelo.js';
 import { desenharChao, desenharEstradas, pecasDaEstrada } from './chao.js';
 import { MORADORES } from './moradores.js';
 import { carregarFazenda, criarFazenda, moverFazenda, conversarVaca, criarLotes } from './fazenda.js';
@@ -211,6 +211,7 @@ class MapaCena extends Phaser.Scene {
       this.criarFases();
       this.criarObjetos();
       this.criarCorreio();
+      this.aplicarMural(this.o.mural);
     }
     this.criarAvatar();
     if (!planta.SO_TERRENO) {
@@ -458,6 +459,7 @@ class MapaCena extends Phaser.Scene {
     if (planta.CASTELO_PROC) cf.img.setTexture(ruina ? 'castelo-v02-ruinas' : 'castelo-v02');
     else { const [inteiro, ruinas] = planta.CASTELO_QUADROS ?? ['castelo', 'castelo-ruinas']; cf.img.setFrame(ruina ? ruinas : inteiro); }
     this.bandeirasCastelo?.forEach((b) => b.setVisible(!ruina));
+    this.janelasMural?.forEach((o) => o.setVisible(!ruina));
     if (planta.CASTELO_PROC && this.luzes) this.criarLuz(); // as janelas apagam junto com o castelo
     const pr = this.predios?.find((p) => p.img === cf.img); if (pr) pr.off = ruina;
     const d = cf.def.bloqueio ?? cf.def; const { W, passa } = this.t;
@@ -622,6 +624,23 @@ class MapaCena extends Phaser.Scene {
     const area = new Phaser.Geom.Rectangle(x - 14, y - 24, 28, 32);
     this.correio = { img, sinal, item: { tipo: 'correio', id: 'correio', area, alvo: [tx, ty] } };
     this.aplicarCorreio(this.o.correio);
+  }
+
+  // Torre da turma: com o recurso das guildas ligado, as janelas do castelo acendem uma etapa por vez (0 a 4).
+  // "etapa" vazio deixa o castelo como era. Nas ruínas as janelas somem junto.
+  aplicarMural(etapa) {
+    this.o.mural = etapa;
+    for (const o of this.janelasMural ?? []) o.destroy();
+    this.janelasMural = [];
+    const cf = this.fases?.m1chefao?.img;
+    if (!cf || !planta.CASTELO_PROC || etapa == null) return;
+    const vis = !this.castelaRuina;
+    JANELAS_MURAL.forEach((grupo, i) => grupo.forEach(([cx, y, w, h]) => {
+      const x = cf.x - cf.displayWidth / 2 + cx * Q_ESCALA; const topo = cf.y - cf.displayHeight + (y + w / 2) * Q_ESCALA;
+      const apagada = i >= etapa;
+      const r = this.add.rectangle(x, topo, (w - 1) * Q_ESCALA, (h - w / 2 - 1) * Q_ESCALA, apagada ? 0x2a2140 : 0xffcf4d, apagada ? 1 : 0.92).setOrigin(0.5, 0).setDepth(cf.depth + 0.5).setVisible(vis);
+      this.janelasMural.push(r);
+    }));
   }
 
   aplicarCorreio(estado) {
@@ -1665,6 +1684,7 @@ export function iniciarMapa(raiz, opcoes) {
   return {
     jogo, falar, cena: () => cena,
     atualizarCorreio(estado) { opcoes.correio = estado; cena?.aplicarCorreio(estado); },
+    atualizarMural(etapa) { opcoes.mural = etapa; cena?.aplicarMural(etapa); },
     atualizarEstados(estados, concluidas) { opcoes.estados = estados; opcoes.concluidas = concluidas; cena?.aplicarEstados(estados, concluidas); },
     revelarCaminho(id) { cena?.revelarCaminho(id); },
     derrotarCastelo() { cena?.derrotarCastelo(); },

@@ -7,6 +7,8 @@ export const CASTELO_H = 270;
 // Pontos que acendem à noite [x, y, raio, tipo] e pontas dos mastros [x, y], em pixels do desenho
 export const CASTELO_LUZES = [[112, 108, 22], [112, 142, 18], [40, 172, 20], [184, 172, 20], [76, 220, 34, 'luz-lampiao'], [148, 220, 34, 'luz-lampiao']];
 export const CASTELO_MASTROS = [[112, 6], [40, 60], [184, 60]];
+// Janelas da Torre da turma, em quatro grupos que acendem por etapa [cx, y, largura, altura] (mesmos números do desenho)
+export const JANELAS_MURAL = [[[112, 98, 14, 24]], [[97, 135, 8, 14], [112, 135, 8, 14], [127, 135, 8, 14]], [[40, 162, 10, 20]], [[184, 162, 10, 20]]];
 
 const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 const CONTORNO = '#241d33'; const CLARA = '#e4dac4'; const MEDIA = '#b7ac96'; const ESCURA = '#756b60';

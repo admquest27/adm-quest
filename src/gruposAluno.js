@@ -64,6 +64,7 @@ export function htmlGuilda(ctx) {
   const molde = (corpo) => htmlTela({ aba: 'guilda', rec: ctx.rec, titulo: 'Minha guilda', corpo });
   if (!g) {
     return molde(`
+      ${ctx.htmlMural ?? ''}
       <p>A guilda é o seu grupo fixo neste mundo, com nome e escudo criados por vocês.</p>
       ${htmlFormacao(ctx)}<p class="erro" id="msg">${esc(aviso ?? '')}</p>`);
   }
@@ -82,7 +83,9 @@ export function htmlGuilda(ctx) {
     <p class="nota">Os outros integrantes confirmam, e o professor aprova antes de aparecer no jogo.</p></details>`;
   return molde(`
     <div class="guilda-cab">${g.escudo ? svgEscudo(g.escudo, 72) : '<div class="escudo-vazio">?</div>'}<div><h1>${esc(nomeGuilda(g))}</h1><p class="nota">${g.membros.length} integrante(s)</p></div></div>
+    ${ctx.htmlMural ?? ''}
     ${htmlFormacao(ctx)}
+    ${ctx.htmlGestos ?? ''}
     ${p ?`<div class="proposta"><strong>Proposta de ${esc(nomeDe(perfis, p.por))}</strong>
       <div class="guilda-cab">${svgEscudo(p.escudo, 56)}<div><strong>${esc(p.nome)}</strong><p class="nota">Confirmaram: ${p.confirmacoes.map((u) => esc(nomeDe(perfis, u))).join(', ')}</p></div></div>
       ${todos ? '<p class="nota">Todos confirmaram. Agora é com o professor.</p>' : !jaConfirmei && !ver ? `<button class="botao" data-grupo="confirmar" data-g="${esc(g.id)}">Confirmar esta proposta</button>` : '<p class="nota">Esperando os outros integrantes confirmarem.</p>'}</div>` : ''}

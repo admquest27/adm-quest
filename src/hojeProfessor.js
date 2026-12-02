@@ -59,6 +59,8 @@ export function htmlHoje(st) {
   }
   const novos = semTrilha(st, st.alunos.filter((a) => a.turma === st.turma && a.status === 'ativo'));
   if (novos.length) lista.push(pendencia('azul', `${novos.length} aluno(s) entraram depois de fases essenciais`, `${novos.slice(0, 3).map((a) => esc(nomeCurto(a))).join(', ')}${novos.length > 3 ? ` e mais ${novos.length - 3}` : ''}: crie a Trilha do Viajante na ficha`, 'Ver', `data-acao="ficha-aluno" data-uid="${esc(novos[0].uid)}"`));
+  const avisosGestos = (st.gestosAvisos ?? []).length;
+  if (avisosGestos) lista.push(pendencia('verm', `${avisosGestos} aviso(s) sobre gestos da guilda`, 'Um aluno avisou sobre um gesto que recebeu', 'Ver', 'data-acao="ir-guildas"'));
   const radar = calcularRadar(st);
   if (radar.length) lista.push(pendencia('verm', `${radar.length} aluno(s) sem registro há mais de duas semanas`, `${radar.slice(0, 3).map((x) => esc(nomeCurto(x.aluno))).join(', ')}${radar.length > 3 ? ` e mais ${radar.length - 3}` : ''}`, 'Ver', 'data-acao="ir-radar"'));
   if (st.cal && !st.plano?.horarios) lista.push(pendencia('', 'Horário real da turma não definido', 'Sem ele o roteiro não mostra a hora certa', 'Definir', 'data-acao="ir" data-v="planejar" data-sub="calendario"'));

@@ -7,6 +7,7 @@ import { situacao } from './fases.js';
 import { FALAS_PADRAO } from './pixel/rosalina.js';
 import { folha } from './avatar.js';
 import { htmlCarregando } from './carregandoMapa.js';
+import { muralDaTurma } from './mural.js';
 
 const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v === null ? padrao : JSON.parse(v); } catch { return padrao; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* aparelho sem armazenamento */ } };
@@ -41,11 +42,17 @@ export function estadoCorreio(st) {
   return abertas.some((m) => st.entregas?.[m.bim]?.enviada !== true) ? 'nova' : 'vista';
 }
 
+// Etapa da Torre da turma (0 a 4) quando o recurso das guildas está ligado; null deixa o castelo como era.
+export function etapaDoMural(st) {
+  if (!st.turma?.recursos?.guildas) return null;
+  return muralDaTurma({ fases: st.fasesTodas ?? st.fases, estados: st.turma?.estadoFases ?? {}, perfis: st.perfis ?? {}, mundo: st.mundoId ?? 'm1' }).etapa;
+}
+
 export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoCorreio, aoVoltar }) {
   const raiz = document.createElement('div');
   raiz.className = 'mapa-tela'; raiz.hidden = true;
   document.body.appendChild(raiz);
-  let api = null; let carregando = false; let destruido = false; let ultimo = ''; let extrasAtuais = '[]'; let ultimoSt = null;
+  let ultimaEtapa = null; let api = null; let carregando = false; let destruido = false; let ultimo = ''; let extrasAtuais = '[]'; let ultimoSt = null;
   // qualquer botão marcado com data-lista (barra, carregamento, aviso de girar) leva para o menu em lista
   raiz.addEventListener('click', (e) => { if (e.target.closest('[data-lista]')) aoVoltar(); });
   // bolinha no botão Menu quando há votação aberta sem voto ou convite de grupo esperando
@@ -109,6 +116,7 @@ export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoCorreio, aoVol
       },
       aoAbrirFase: (id) => aoAbrirFase(id),
       correio: estadoCorreio(ultimoSt ?? st),
+      mural: etapaDoMural(ultimoSt ?? st),
       aoCorreio: () => aoCorreio(),
       aoCasteloCair: () => { if (textos.casteloCaiu) api?.falar({ nome: textos.nomes?.barao ?? '', rosto: 'barao', texto: textos.casteloCaiu }); },
     });
@@ -132,6 +140,7 @@ export function criarMapaAluno({ alvo, ver, turma, aoAbrirFase, aoCorreio, aoVol
       const k = JSON.stringify([estados, concluidas]);
       if (k !== ultimo) { ultimo = k; api.atualizarEstados(estados, concluidas); }
       api.atualizarCorreio(estadoCorreio(st));
+      const etapa = etapaDoMural(st); if (etapa !== ultimaEtapa) { ultimaEtapa = etapa; api.atualizarMural(etapa); }
     },
     esconder() { if (raiz.hidden) return; raiz.hidden = true; api?.pausar(); },
     destruir() { destruido = true; api?.destruir(); raiz.remove(); },

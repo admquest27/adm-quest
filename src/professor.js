@@ -17,6 +17,7 @@ import { htmlFechamento, htmlAno, tratarFechamento, mudarFechamento, lerArquivoT
 import { fazerBackup, htmlSecaoBackup, lerArquivoBackup, restaurar } from './backup.js';
 import { htmlCasteloProfessor, htmlProjecao, tratarCastelo } from './castelo.js';
 import { htmlGrupos, htmlGruposDaFase, tratarGrupos, mudarConfigGrupos } from './gruposProfessor.js';
+import { htmlAvisosGestos, tratarGestos } from './gestosProfessor.js';
 import { atividadeGuilda, configGuilda } from './grupos.js';
 import { PRIMEIRO, mundoAtual, mundosLiberados, numeroDoMundo, fasesDoMundo } from './mundos.js';
 import { podeExcluir, excluirTurma, arquivarTurma, reativarTurma } from './turmasProfessor.js';
@@ -156,7 +157,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.roletas = []; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.roletas = []; st.gestosAvisos = []; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -172,6 +173,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     dosAlunos('sugestoes', (s) => { st.sugestoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('enquetes', (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('enqueteRespostas', (s) => { st.enqueteRespostas = s.docs.map((d) => d.data()); desenhar(); });
+    dosAlunos('gestosAvisos', (s) => { st.gestosAvisos = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('roletas', (s) => { st.roletas = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
@@ -319,7 +321,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     const topo = `<div class="px-cab"><div><h1>Alunos</h1><p class="px-sub">${ativos.length} ativo(s)${pendentes.length ? ` · ${pendentes.length} esperando aprovação` : ''}</p></div>
       ${abas('sub', vista, [['lista', 'Turma'], ['radar', `Sem registro (${radar.size})`], ['guildas', 'Guildas'], ['voz', 'Voz da turma']])}</div>`;
     if (vista === 'voz') return `${topo}${htmlVoz(st, ativos)}`;
-    if (vista === 'guildas') return `${topo}${htmlGrupos(st, { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(turmaAtual(), st.mundoId), faseId: null, ativos, titulo: 'Guildas deste mundo' })}`;
+    if (vista === 'guildas') return `${topo}${htmlGrupos(st, { atv: atividadeGuilda(st.mundoId), cfg: configGuilda(turmaAtual(), st.mundoId), faseId: null, ativos, titulo: 'Guildas deste mundo' })}${htmlAvisosGestos(st, ativos)}`;
     const estados = turmaAtual()?.estadoFases ?? {};
     const abertas = st.fases.filter((f) => !f.arquivada && ['aberta', 'encerrada'].includes(estados[f.id]));
     const outras = pendentesTotal() - pendentes.length;
@@ -428,6 +430,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       <p class="nota">Tudo é novo para os alunos. Ligue cada recurso quando a turma estiver pronta; o que acontece antes continua contando.</p>
       <ul class="lista">
         ${item('admbux', 'AdmBux, loja e conquistas', 'As moedas já são contadas desde a primeira fase validada; ao ligar, o aluno vê o saldo acumulado.')}
+        ${item('gestos', 'Gestos da guilda', 'Frases prontas e positivas entre os integrantes da guilda (um gesto por colega por dia). Só funciona com Guildas ligado. O aluno pode avisar você sobre um gesto.')}
         ${item('guildas', 'Guildas', 'Botão "Guilda" no menu: integrantes, nome e escudo. Os grupos de cada fase funcionam mesmo desligado.')}
       </ul>`;
   }
@@ -602,6 +605,7 @@ export function iniciarProfessor(user, opcoes = {}) {
       if (acao === 'ir-sala') { irPara('sala'); st.salaFase = b.dataset.id; st.salaFiltro = b.dataset.filtro ?? 'todos'; desenhar(); return; }
       if (acao === 'ir-fase') { irPara('planejar', 'fases'); st.planFase = b.dataset.id; desenhar(); return; }
       if (acao === 'ir-radar') { irPara('alunos', 'radar'); return; }
+      if (acao === 'ir-guildas') { irPara('alunos', 'guildas'); return; }
       if (acao === 'abrir-fase') { if (confirm('Abrir esta fase para a turma?')) await mudarEstado(b.dataset.id, 'aberta'); return; }
       if (acao === 'ficha-aluno') { irPara('alunos'); st.fichaUid = b.dataset.uid; desenhar(); return; }
       if (acao === 'ficha-voltar') { st.fichaUid = null; desenhar(); return; }
@@ -615,6 +619,7 @@ export function iniciarProfessor(user, opcoes = {}) {
         return;
       }
       if (acao.startsWith('rl-')) { if ((await tratarRoleta(acao, b, st)) === 'desenhar') desenhar(); return; }
+      if (acao.startsWith('gv-')) { await tratarGestos(acao, b); return; }
       if (acao.startsWith('vz-')) { await tratarVoz(acao, b, st, ativosDaTurma(), desenhar); return; }
       if (acao.startsWith('tv-')) { await tratarTrilha(acao, b, st); return; }
       if (acao.startsWith('vt-')) { await tratarVotacao(acao, b, st); return; }

@@ -242,7 +242,8 @@ service cloud.firestore {
       allow create, update: if ehProfessor()
         || (ativo()
             && request.auth.uid == uid
-            && request.resource.data.keys().hasOnly(['turma', 'apelido', 'avatar', 'visual', 'atualizadoEm'])
+            && request.resource.data.keys().hasOnly(['turma', 'apelido', 'avatar', 'visual', 'marcos', 'atualizadoEm'])
+            && (!('marcos' in request.resource.data) || (request.resource.data.marcos is map && request.resource.data.marcos.size() <= 8))
             && request.resource.data.turma == meuAluno().turma
             && request.resource.data.apelido == meuAluno().apelido
             && request.resource.data.get('avatar', null) == meuAluno().get('avatar', null)
@@ -255,6 +256,57 @@ service cloud.firestore {
                     && idLoja(request.resource.data.visual.get('fundo', ''))))
             && request.resource.data.atualizadoEm == request.time);
       allow delete: if ehProfessor();
+    }
+
+    // Gestos entre integrantes da mesma guilda: uma das seis frases prontas, um por colega por dia (o dia faz parte do id).
+    // O dia é o de Brasília (UTC-3), calculado aqui no banco, e o professor precisa ter ligado o recurso na turma.
+    function diaDeHoje() {
+      let t = request.time - duration.value(3, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+
+    function gestoOk(gid, d) {
+      return d.keys().hasOnly(['de', 'para', 'turma', 'grupo', 'tipo', 'dia', 'em'])
+        && d.keys().hasAll(['de', 'para', 'turma', 'grupo', 'tipo', 'dia', 'em'])
+        && d.de == request.auth.uid
+        && d.para is string && d.para != d.de
+        && d.turma == meuAluno().turma
+        && d.tipo is int && d.tipo >= 0 && d.tipo <= 5
+        && d.dia == diaDeHoje()
+        && gid == d.de + '_' + d.para + '_' + string(d.dia)
+        && d.em == request.time
+        && get(/databases/$(database)/documents/turmas/$(d.turma)).data.get('recursos', {}).get('guildas', false) == true
+        && get(/databases/$(database)/documents/turmas/$(d.turma)).data.get('recursos', {}).get('gestos', false) == true
+        && d.grupo is string
+        && exists(/databases/$(database)/documents/grupos/$(d.grupo))
+        && get(/databases/$(database)/documents/grupos/$(d.grupo)).data.turma == d.turma
+        && get(/databases/$(database)/documents/grupos/$(d.grupo)).data.atividade.matches('guilda-.*')
+        && get(/databases/$(database)/documents/grupos/$(d.grupo)).data.membros.hasAny([d.de])
+        && get(/databases/$(database)/documents/grupos/$(d.grupo)).data.membros.hasAny([d.para]);
+    }
+
+    match /gestos/{gid} {
+      allow read: if ehProfessor() || (ativo() && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid));
+      allow create: if ativo() && gestoOk(gid, request.resource.data);
+      allow update: if false;
+      allow delete: if ehProfessor();
+    }
+
+    // Aviso ao professor sobre um gesto recebido. Só quem recebeu avisa, e só o professor lê.
+    match /gestosAvisos/{gid} {
+      allow read, delete: if ehProfessor();
+      allow create: if ativo()
+        && request.resource.data.keys().hasOnly(['gesto', 'de', 'para', 'turma', 'tipo', 'em'])
+        && request.resource.data.keys().hasAll(['gesto', 'de', 'para', 'turma', 'tipo', 'em'])
+        && request.resource.data.gesto == gid
+        && request.resource.data.para == request.auth.uid
+        && request.resource.data.turma == meuAluno().turma
+        && exists(/databases/$(database)/documents/gestos/$(gid))
+        && get(/databases/$(database)/documents/gestos/$(gid)).data.para == request.auth.uid
+        && get(/databases/$(database)/documents/gestos/$(gid)).data.de == request.resource.data.de
+        && get(/databases/$(database)/documents/gestos/$(gid)).data.tipo == request.resource.data.tipo
+        && request.resource.data.em == request.time;
+      allow update: if false;
     }
 
     // Segredos achados no mapa: o aluno guarda os ids dos que encontrou (só acrescenta, nunca apaga).
