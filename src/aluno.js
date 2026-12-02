@@ -44,7 +44,7 @@ export function iniciarAluno(user, opcoes = {}) {
     dados: null, editandoAvatar: false, acesso: false, escolha: { ...PADRAO }, abaAv: 'corpo', prevAv: { escolha: { ...PADRAO }, giro: 0, pulo: 0 }, pedidoAv: 0,
     turma: null, fases: [], mundo: null, mundoSel: null, mundoId: 'm1', mundos: {}, porMundo: {}, fasesTodas: [], progresso: {}, aval: {}, recados: [], faseAberta: null, aviso: '',
     eco: null, carteira: null, compras: null, naCarteira: false,
-    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false, sugestoes: [], enquetes: [], minhaEnquete: {}, sugestaoAberta: false, enqueteAberta: false, escolhaEnq: null,
+    missoes: [], entregas: {}, missaoAberta: null, cartas: [], cartaAberta: null, lendo: new Set(), aba: 'fases', trilha: null, trilhaMarcas: null, trilhaAberta: false, roleta: null, sugestoes: [], roletas: [], enquetes: [], minhaEnquete: {}, sugestaoAberta: false, enqueteAberta: false, escolhaEnq: null,
     grupos: [], perfis: {}, naGuilda: false, montando: null, rascunho: null, perfilEnviado: '', tutorial: null,
     votacoes: [], meusVotos: {}, acertos: [], abasMochila: 'loja', tipoLoja: 'titulo', etapas: {}, noMapa: false, voltarMapa: false, chegou: new Set(),
   };
@@ -119,6 +119,7 @@ export function iniciarAluno(user, opcoes = {}) {
       onSnapshot(query(collection(db, 'sugestoes'), where('uid', '==', alvo)), (s) => { st.sugestoes = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
       onSnapshot(query(collection(db, 'enquetes'), where('turma', '==', turma)), (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); redesenha(); }, () => {}),
       onSnapshot(query(collection(db, 'enqueteRespostas'), where('uid', '==', alvo)), (s) => { st.minhaEnquete = Object.fromEntries(s.docs.map((d) => [d.data().enquete, d.data()])); redesenha(); }, () => {}),
+      onSnapshot(query(collection(db, 'roletas'), where('turma', '==', turma), where('estado', '==', 'girou')), (s) => { st.roletas = s.docs.map((d) => d.data()); redesenha(); }, () => {}),
       onSnapshot(doc(db, 'economia', 'geral'), (s) => { st.eco = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'carteiras', alvo), (s) => { st.carteira = s.exists() ? s.data() : null; redesenha(); }, () => {}),
       onSnapshot(doc(db, 'compras', alvo), (s) => { st.compras = s.exists() ? s.data() : null; redesenha(); }, () => {}),
@@ -336,6 +337,7 @@ export function iniciarAluno(user, opcoes = {}) {
     const avisoConq = novas.length ? `<div class="conquista-nova" role="status"><span class="trofeu" aria-hidden="true">🏆</span><div><strong>Conquista desbloqueada!</strong>${novas.map((id) => `<p>${esc(conq[id]?.nome ?? id)}: ${esc(conq[id]?.texto ?? '')} (+${c.V.conquista} AdmBux)</p>`).join('')}</div><button id="ok-conquista" class="mini">Legal!</button></div>` : '';
     const recados = gerais.length ? `<h2>Recados do professor</h2><ul class="lista">${gerais.map((r) => `<li class="reg ${r.tipoAtitude === 'atencao' ? 'atencao' : ''}"><span class="nota">${dataCurta(r.criadoEm)} · ${esc(r.marca)}</span><p>${esc(r.texto)}</p></li>`).join('')}</ul>` : '';
     const enqueteAberta = st.enquetes.find((e) => e.mundo === st.mundoId && e.estado === 'aberta') ?? null;
+    const roleta = st.roletas.find((r) => r.mundo === st.mundoId) ?? null;
     const abas = `<div class="jg-filtros jg-abas-fases">${[['fases', 'Fases'], ['caminho', 'Meu caminho']].map(([id, r]) => `<button type="button" data-aba-fases="${id}" aria-pressed="${st.aba === id}">${r}</button>`).join('')}</div>`;
     const caminho = st.aba === 'caminho' ? htmlCaminho({ bim: numeroDoMundo(st.mundoId), fases: st.fases, estados, progresso: st.progresso, aval: st.aval, recados: st.recados, missoes: missoesVisiveis(st.missoes), cartas: cartasVisiveis(st.cartas), entregas: st.entregas, trilha: st.trilha }) : null;
     mostrar(htmlTela({
@@ -345,7 +347,7 @@ export function iniciarAluno(user, opcoes = {}) {
           ${avatarComMoldura(st.dados.avatar, vis.moldura)}
           <div><strong>${esc(st.dados.apelido)}</strong>${vis.titulo ? `<br><span class="titulo-aluno">${esc(vis.titulo)}</span>` : ''}<br><span class="nota">${esc(st.turma?.nome ?? '')}</span></div>
         </div>
-        ${seletor}${abas}${caminho ?? `${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
+        ${seletor}${abas}${caminho ?? `${roleta ? `<div class="jg-missao roleta"><span class="selo-carta" aria-hidden="true">★</span><span class="txt"><strong>Roleta do Destino</strong><small>A turma ganhou: ${esc(roleta.resultado)}</small></span></div>` : ''}${enqueteAberta ? htmlCartaoEnquete(enqueteAberta, st.minhaEnquete[enqueteAberta.id]) : ''}${st.trilha ? htmlCartaoTrilha(st.trilha, st.trilhaMarcas) : ''}${cartasVisiveis(st.cartas).map(htmlCartaoCarta).join('')}${missoesVisiveis(st.missoes).map((m) => htmlCartaoMissao(m, st.entregas[m.bim])).join('')}${destaque}${avisoConq}${avisoConvite}${votos}${novidades}
         <ul class="lista jg-fases">${itens || '<li class="vazio">As fases ainda estão sendo preparadas.</li>'}</ul>
         ${excelAbertos ? `<h2>Trilha de Excel</h2><ul class="lista jg-fases">${excelAbertos}</ul>` : ''}
         ${recados}`}

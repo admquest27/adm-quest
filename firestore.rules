@@ -570,6 +570,12 @@ service cloud.firestore {
       allow delete: if ehProfessor() && turmaDeTeste(resource.data.get('turma', ''));
     }
 
+    // Roleta do Destino: o professor monta e gira; o aluno só lê depois que ela girou (o resultado, não o que vai cair antes).
+    match /roletas/{id} {
+      allow read: if ehProfessor() || (ativo() && resource.data.turma == meuAluno().turma && resource.data.estado == 'girou');
+      allow write: if ehProfessor();
+    }
+
     // Configurações do professor (data do último backup): só ele.
     match /config/{id} {
       allow read, write: if ehProfessor();

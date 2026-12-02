@@ -695,3 +695,16 @@ test('Enquete: o aluno responde uma vez por enquete aberta da própria turma', a
   await assertSucceeds(getDoc(doc(a, 'enquetes/1A_m1')));
   await assertFails(getDoc(doc(a, 'enquetes/1B_m1')));
 });
+
+test('Roleta: o aluno só lê depois que ela girou e só da própria turma', async () => {
+  const p = prof();
+  await setDoc(doc(p, 'roletas/1A_m1'), { turma: '1A', mundo: 'm1', estado: 'pronta', escolhido: 'r1', premios: [] });
+  await setDoc(doc(p, 'roletas/1B_m1'), { turma: '1B', mundo: 'm1', estado: 'girou', resultado: 'x', premios: [] });
+  const a = aluno('ativo1');
+  await assertFails(getDoc(doc(a, 'roletas/1A_m1')));
+  await assertFails(getDoc(doc(a, 'roletas/1B_m1')));
+  await assertSucceeds(getDocs(query(collection(a, 'roletas'), where('turma', '==', '1A'), where('estado', '==', 'girou'))));
+  await updateDoc(doc(p, 'roletas/1A_m1'), { estado: 'girou', resultado: 'Tarde de jogos' });
+  await assertSucceeds(getDoc(doc(a, 'roletas/1A_m1')));
+  await assertFails(updateDoc(doc(a, 'roletas/1A_m1'), { resultado: 'outro' }));
+});

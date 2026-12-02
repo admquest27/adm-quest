@@ -29,6 +29,8 @@ import { htmlSala, tratarSala, faseDaSala, gravarPendentes } from './salaProfess
 import { htmlHoje } from './hojeProfessor.js';
 import { htmlTrilhaProfessor, tratarTrilha } from './trilhasProfessor.js';
 import { htmlVoz, tratarVoz, mudarVoz } from './vozProfessor.js';
+import { htmlRoleta, tratarRoleta, mudarRoleta, roletaAtual, registrarResultado, metaAtual } from './roletaProfessor.js';
+import { htmlProjecaoRoleta, girar } from './roleta.js';
 import { nomeDe, comNomes, nomeValido, ordenarAlunos } from './alunos.js';
 import { icone, abas, resumoFase, rosto, aviso } from './professorComum.js';
 import './professor.css';
@@ -154,7 +156,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     turmaLigada = st.turma;
     paradasTurma.forEach((p) => p());
     paradasTurma = [];
-    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.plano = null;
+    st.progresso = {}; st.aval = {}; st.comentarios = []; st.anotacoes = []; st.missoes = {}; st.entregas = {}; st.cartas = {}; st.trilhas = {}; st.trilhasMarcas = {}; st.sugestoes = []; st.enquetes = []; st.enqueteRespostas = []; st.roletas = []; st.plano = null;
     if (!st.turma) return;
     const dosAlunos = (nome, fn) => paradasTurma.push(onSnapshot(query(collection(db, nome), where('turma', '==', st.turma)), fn, () => {}));
     dosAlunos('progresso', (s) => { st.progresso = {}; s.docs.forEach((d) => { st.progresso[d.id] = d.data(); }); desenhar(); });
@@ -170,6 +172,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     dosAlunos('sugestoes', (s) => { st.sugestoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('enquetes', (s) => { st.enquetes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('enqueteRespostas', (s) => { st.enqueteRespostas = s.docs.map((d) => d.data()); desenhar(); });
+    dosAlunos('roletas', (s) => { st.roletas = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('entregas', (s) => { st.entregas = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); desenhar(); });
     dosAlunos('votacoes', (s) => { st.votacoes = s.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); });
     dosAlunos('votos', (s) => { st.votos = s.docs.map((d) => d.data()); desenhar(); });
@@ -231,6 +234,14 @@ export function iniciarProfessor(user, opcoes = {}) {
     if (st.aba === 'sala') st.faseSel = st.salaFase = faseDaSala(st);
     else st.faseSel = st.aba === 'planejar' && st.sub.planejar === 'fases' ? st.planFase : null;
     ligarProf();
+    // a roleta em projeção não pode ser redesenhada no meio do giro
+    if (st.projRoleta && document.getElementById('roleta-proj')) return;
+    const rolProj = st.projRoleta ? roletaAtual(st) : null;
+    if (rolProj) {
+      document.body.classList.remove('prof'); tela(htmlProjecaoRoleta(rolProj, metaAtual(st, ativosDaTurma())), 'pagina projetar');
+      return;
+    }
+    st.projRoleta = false;
     const faseProj = st.projetando && st.fases.find((x) => x.id === st.faseSel && x.tipo === 'chefao');
     if (faseProj) { document.body.classList.remove('prof'); tela(htmlProjecao(st, faseProj, turmaAtual()), 'pagina projetar'); return; }
     document.body.classList.add('prof');
@@ -338,7 +349,8 @@ export function iniciarProfessor(user, opcoes = {}) {
     if (!st.turma) return '<p class="px-vazio">Crie uma turma primeiro, em Ajustes.</p>';
     if (st.sub.planejar === 'fases' && st.planFase) return htmlPainelFase();
     const vista = st.sub.planejar;
-    const topo = `<div class="px-cab"><div><h1>Planejar</h1><p class="px-sub">${esc(st.mundo?.nome ?? 'Mundo 1')}</p></div>${abas('sub', vista, [['fases', 'Fases'], ['calendario', 'Calendário'], ['pctd', 'PCTD'], ['terrenos', 'Terrenos']])}</div>`;
+    const topo = `<div class="px-cab"><div><h1>Planejar</h1><p class="px-sub">${esc(st.mundo?.nome ?? 'Mundo 1')}</p></div>${abas('sub', vista, [['fases', 'Fases'], ['calendario', 'Calendário'], ['pctd', 'PCTD'], ['terrenos', 'Terrenos'], ['roleta', 'Roleta']])}</div>`;
+    if (vista === 'roleta') return `${topo}${htmlRoleta(st, ativosDaTurma())}`;
     if (vista === 'calendario') return `${topo}${htmlAgenda(st).replace('<h2>Agenda</h2>', '')}`;
     if (vista === 'pctd') { const p = planoAgenda(); return `${topo}${p ? `${seletorBimestre(p)}${htmlPctd(st, p)}` : '<p class="px-vazio">Carregue o calendário primeiro.</p>'}`; }
     if (vista === 'terrenos') return `${topo}${htmlTerrenos(st)}`;
@@ -597,6 +609,12 @@ export function iniciarProfessor(user, opcoes = {}) {
       if (acao === 'zerar-teste') { await zerarTeste(); return; }
       if (acao.startsWith('pc-')) { const p = planoAgenda(); if (p) await tratarPctd(acao, b, { st, p, desenhar, turma: turmaAtual() }); return; }
       if (acao.startsWith('fc-')) { await tratarFechamento(acao, b, { st, dlg, ativos: ativosDaTurma(), turma: turmaAtual(), desenhar }); return; }
+      if (acao === 'rl-girar') {
+        const r = roletaAtual(st); b.disabled = true;
+        await girar(r, async (premio) => { await registrarResultado(st, premio); });
+        return;
+      }
+      if (acao.startsWith('rl-')) { if ((await tratarRoleta(acao, b, st)) === 'desenhar') desenhar(); return; }
       if (acao.startsWith('vz-')) { await tratarVoz(acao, b, st, ativosDaTurma(), desenhar); return; }
       if (acao.startsWith('tv-')) { await tratarTrilha(acao, b, st); return; }
       if (acao.startsWith('vt-')) { await tratarVotacao(acao, b, st); return; }
@@ -647,6 +665,7 @@ export function iniciarProfessor(user, opcoes = {}) {
     try {
       if (await mudarConfigGrupos(e.target, st)) return;
       if (await mudarVoz(e.target)) return;
+      if (await mudarRoleta(e.target, st)) return;
       if (e.target.dataset?.pc && (await mudarPctd(e.target, st, planoAgenda()))) return;
       const fc = await mudarFechamento(e.target, st);
       if (fc) { if (fc === 'desenhar') desenhar(); return; }

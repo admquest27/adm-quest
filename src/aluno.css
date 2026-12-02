@@ -170,3 +170,4 @@ body:has(#app.centro > .cartao) { background: #3a2417; }
 .ms-tarefa.ok { background: #eef6e4; border-color: #2f7d3d; }
 .jg-missao.enquete { background: #e2ecfb; }
 .ms-tarefa select { width: 100%; box-sizing: border-box; min-height: 44px; }
+.jg-missao.roleta { background: #f4e1ff; cursor: default; }

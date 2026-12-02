@@ -5,7 +5,7 @@ import { collection, doc, getDoc, getDocs, query, where, writeBatch, updateDoc }
 import { db } from './firebase.js';
 
 // coleções cujos documentos dizem de que turma são
-export const DA_TURMA = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'votacoes', 'votos', 'acertos', 'grupos', 'vagas', 'perfis', 'segredos', 'compras', 'carteiras', 'nomes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas', 'sugestoes', 'enquetes', 'enqueteRespostas'];
+export const DA_TURMA = ['progresso', 'avaliacoes', 'comentarios', 'anotacoes', 'fechamentos', 'votacoes', 'votos', 'acertos', 'grupos', 'vagas', 'perfis', 'segredos', 'compras', 'carteiras', 'nomes', 'missoes', 'entregas', 'cartas', 'trilhas', 'trilhasMarcas', 'sugestoes', 'enquetes', 'enqueteRespostas', 'roletas'];
 // coleções com um documento por aluno, com o id do aluno
 export const DO_ALUNO = ['nomes', 'perfis', 'segredos', 'compras', 'carteiras'];
 // o que conta como histórico de uma turma real
