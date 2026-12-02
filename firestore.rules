@@ -232,8 +232,8 @@ service cloud.firestore {
     }
 
     function pecasDoPerfilOk(p, uid) {
-      return p is map && p.keys().hasOnly(['cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
-        && pecaDoPerfilOk(p, 'cima', uid) && pecaDoPerfilOk(p, 'baixo', uid) && pecaDoPerfilOk(p, 'pes', uid)
+      return p is map && p.keys().hasOnly(['fantasia', 'cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
+        && pecaDoPerfilOk(p, 'fantasia', uid) && pecaDoPerfilOk(p, 'cima', uid) && pecaDoPerfilOk(p, 'baixo', uid) && pecaDoPerfilOk(p, 'pes', uid)
         && pecaDoPerfilOk(p, 'chapeu', uid) && pecaDoPerfilOk(p, 'oculos', uid) && pecaDoPerfilOk(p, 'barba', uid) && pecaDoPerfilOk(p, 'capa', uid);
     }
 
@@ -624,8 +624,8 @@ service cloud.firestore {
 
     function usandoValido(u, ids) {
       return u is map && ids is list
-        && u.keys().hasOnly(['moldura', 'fundo', 'titulo', 'cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
-        && usoOk(u, 'moldura', ids) && usoOk(u, 'fundo', ids) && usoOk(u, 'titulo', ids) && usoOk(u, 'cima', ids) && usoOk(u, 'baixo', ids)
+        && u.keys().hasOnly(['moldura', 'fundo', 'titulo', 'fantasia', 'cima', 'baixo', 'pes', 'chapeu', 'oculos', 'barba', 'capa'])
+        && usoOk(u, 'moldura', ids) && usoOk(u, 'fundo', ids) && usoOk(u, 'titulo', ids) && usoOk(u, 'fantasia', ids) && usoOk(u, 'cima', ids) && usoOk(u, 'baixo', ids)
         && usoOk(u, 'pes', ids) && usoOk(u, 'chapeu', ids) && usoOk(u, 'oculos', ids) && usoOk(u, 'barba', ids) && usoOk(u, 'capa', ids);
     }
 

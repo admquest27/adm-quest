@@ -52,7 +52,7 @@ export function htmlCarteira({ c, eco, compras, avatar, avatarBase = avatar, mun
         ${i.limitado && !meu ? '<span class="chip limitado" title="Some da loja no fim do mundo">Só neste mundo</span>' : ''}</div>
       <div class="item-acao">${botao}</div></li>`;
   };
-  const lista = itens.filter((i) => i.tipo === tipo).sort((a, b) => (tipo === 'peca' ? String(a.slot).localeCompare(String(b.slot)) : 0) || (a.ordem ?? 99) - (b.ordem ?? 99) || a.preco - b.preco);
+  const lista = itens.filter((i) => i.tipo === tipo).sort((a, b) => (a.ordem ?? 99) - (b.ordem ?? 99) || a.preco - b.preco);
   const loja = itens.length ? `<div class="jg-filtros">${Object.entries(TIPOS).map(([t, nome]) => `<button type="button" data-loja="${t}" aria-pressed="${t === tipo}">${nome.replace(' do cartão', '').replace(' do avatar', '')}</button>`).join('')}</div>
     ${lista.length ? `<ul class="loja">${lista.map(cartao).join('')}</ul>` : '<p class="nota">Nada desta categoria por enquanto.</p>'}` : '';
 

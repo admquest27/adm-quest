@@ -1762,5 +1762,282 @@
    "https://github.com/ElizaWy/LPC/tree/main/Characters/Head",
    "https://opengameart.org/content/ulpc-expanded-expressions"
   ]
+ },
+ {
+  "arquivo": "torso/clothes/vest_open",
+  "autores": [
+   "bluecarrot16",
+   "Thane Brimhall (pennomi)",
+   "laetissima"
+  ],
+  "licencas": [
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-2-characters",
+   "https://opengameart.org/content/lpc-gentleman",
+   "https://opengameart.org/content/lpc-pirates"
+  ]
+ },
+ {
+  "arquivo": "torso/waist/obi",
+  "autores": [
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0+",
+   "CC-BY 3.0+",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-kimono-relm"
+  ]
+ },
+ {
+  "arquivo": "feet/boots/fold",
+  "autores": [
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0+",
+   "CC-BY 3.0+",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-kimono-relm",
+   "https://opengameart.org/content/lpc-expanded-socks-shoes"
+  ]
+ },
+ {
+  "arquivo": "weapon/sword/longsword",
+  "autores": [
+   "Johannes Sjölund (wulax)",
+   "bluecarrot16"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-extended-weapon-animations"
+  ]
+ },
+ {
+  "arquivo": "weapon/sword/glowsword",
+  "autores": [
+   "bluecarrot16",
+   "tskaufma",
+   "Johannes Sjölund (wulax)"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-glow-sword",
+   "https://opengameart.org/content/lpc-extended-weapon-animations"
+  ]
+ },
+ {
+  "arquivo": "dress/bodice/female",
+  "autores": [
+   "bluecarrot16",
+   "Matthew Krohn (makrohn)",
+   "Lanea Zimmerman (Sharm)"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+   "https://opengameart.org/content/lpc-dress-in-combat-poses",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
+  "arquivo": "legs/skirts/belle",
+  "autores": [
+   "bluecarrot16",
+   "Matthew Krohn (makrohn)",
+   "Lanea Zimmerman (Sharm)"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+   "https://opengameart.org/content/lpc-dress-in-combat-poses",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
+  "arquivo": "hat/formal/tiara",
+  "autores": [
+   "Luke Mehl"
+  ],
+  "licencas": [
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/female-mage-clothing-set",
+   "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+  ]
+ },
+ {
+  "arquivo": "hat/cloth/hood",
+  "autores": [
+   "Johannes Sjölund (wulax)",
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+  ]
+ },
+ {
+  "arquivo": "torso/aprons/overalls",
+  "autores": [
+   "ElizaWy",
+   "bluecarrot16",
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-revised-character-basics",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
+  "arquivo": "head/ears/elven",
+  "autores": [
+   "JaidynReiman",
+   "bluecarrot16",
+   "Thane Brimhall (pennomi)",
+   "laetissima",
+   "Matthew Krohn (makrohn)"
+  ],
+  "licencas": [
+   "GPL 3.0",
+   "CC-BY-SA 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-base-character-expressions",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
+  "arquivo": "body/bodies/skeleton",
+  "autores": [
+   "bluecarrot16",
+   "Napsio",
+   "JaidynReiman",
+   "Johannes Sjölund (wulax)",
+   "Stephen Challener (Redshrike)"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-skeleton",
+   "https://opengameart.org/content/lpc-character-bases"
+  ]
+ },
+ {
+  "arquivo": "head/heads/skeleton",
+  "autores": [
+   "bluecarrot16",
+   "Napsio",
+   "JaidynReiman",
+   "Johannes Sjölund (wulax)",
+   "Stephen Challener (Redshrike)"
+  ],
+  "licencas": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-skeleton",
+   "https://opengameart.org/content/lpc-character-bases"
+  ]
+ },
+ {
+  "arquivo": "hat/magic/large",
+  "autores": [
+   "Stafford McIntyre",
+   "PlatForge project",
+   "Evert"
+  ],
+  "licencas": [
+   "CC-BY-SA 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/wizard-2",
+   "https://opengameart.org/content/wizard-hat",
+   "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+  ]
+ },
+ {
+  "arquivo": "arms/wrists/cuffs",
+  "autores": [
+   "bluecarrot16",
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-pirates"
+  ]
+ },
+ {
+  "arquivo": "body/tail/fluffy",
+  "autores": [
+   "JaidynReiman"
+  ],
+  "licencas": [
+   "OGA-BY 3.0+",
+   "CC-BY 3.0+",
+   "GPL 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/lpc-furry-ears-tails-for-rpg-sprites"
+  ]
+ },
+ {
+  "arquivo": "hair/spiked_porcupine",
+  "autores": [
+   "Fabzy",
+   "bluecarrot16"
+  ],
+  "licencas": [
+   "CC-BY-SA 3.0"
+  ],
+  "links": [
+   "https://opengameart.org/content/the-revolution-hair",
+   "https://opengameart.org/content/lpc-hair"
+  ]
  }
 ]

@@ -2,7 +2,10 @@
 // O banco guarda só as escolhas do aluno (ids curtos), nunca a imagem; o desenho é montado no aparelho.
 // Avatares do formato antigo ({ fantasia, tom }) viram um visual padrão com o tom de pele equivalente.
 
+import { FANTASIAS } from './vestuario.js';
+
 const BASE = import.meta.env.BASE_URL + 'lpc/av/';
+const BASE_FANTASIAS = import.meta.env.BASE_URL + 'lpc/fantasias/';
 
 // Opções de cor oferecidas na tela (ids das paletas do catálogo) e um nome curto para cada uma.
 export const PELES = [['light', 'Clara'], ['amber', 'Âmbar'], ['olive', 'Morena clara'], ['taupe', 'Parda'], ['bronze', 'Morena'], ['brown', 'Marrom'], ['black', 'Retinta']];
@@ -14,7 +17,7 @@ export const CORES_ROUPA = [['white', 'Branco'], ['gray', 'Cinza'], ['charcoal',
 export const CAMPOS = ['pele', 'rosto', 'nariz', 'sobrancelha', 'olhos', 'cabelo', 'corCabelo', 'cima', 'corCima', 'baixo', 'corBaixo', 'pes', 'corPes'];
 export const PADRAO = { v: 2, pele: 'olive', rosto: 'a', nariz: 'botao', sobrancelha: 'fina', olhos: 'brown', cabelo: 'curto', corCabelo: 'dark_brown', cima: 'camiseta', corCima: 'blue', baixo: 'calca', corBaixo: 'navy', pes: 'tenis', corPes: 'white' };
 // Peças extras (chapéu e óculos): usadas pelos moradores do mapa e, depois, pela loja. Ainda não vão para o banco.
-export const EXTRAS = ['chapeu', 'oculos', 'barba', 'capa', 'corCapa', 'expressao'];
+export const EXTRAS = ['chapeu', 'oculos', 'barba', 'capa', 'corCapa', 'expressao', 'fantasia'];
 const TOM_ANTIGO = ['light', 'amber', 'olive', 'taupe', 'bronze', 'brown'];
 
 export function normalizar(av) {
@@ -79,8 +82,13 @@ export function folha(avBruto, anim = 'walk') {
 async function montar(av, anim) {
   const cat = await catalogo(); const P = cat.paletas;
   const corDoGrupo = { cima: av.corCima, baixo: av.corBaixo, pes: av.corPes, capa: av.corCapa ?? 'gray' };
-  const pecas = [{ ...cat.fixos.corpo, grupo: 'corpo' }];
+  // fantasia: só existe andando (walk) e pode esconder partes do corpo
+  const fantasia = av.fantasia ? FANTASIAS[av.fantasia] : null;
+  if (fantasia && anim !== 'walk') return null;
+  const esconde = fantasia?.esconde ?? [];
+  const pecas = esconde.includes('corpo') ? [] : [{ ...cat.fixos.corpo, grupo: 'corpo' }];
   for (const g of ['rosto', 'nariz', 'sobrancelha', 'cabelo', 'cima', 'baixo', 'pes']) {
+    if (esconde.includes(g)) continue;
     if (g === 'cabelo' && av.cabelo === 'careca') continue; // só os moradores usam
     const lista = cat.grupos[g]; const p = lista.find((x) => x.id === av[g]) ?? lista[0];
     pecas.push({ ...p, grupo: g });
@@ -96,6 +104,14 @@ async function montar(av, anim) {
       const c = P[m]?.cores[id]; if (c) { trocas.push([P[m].base, c]); ids.push(m + ':' + id); }
     }
     for (const cm of p.camadas) camadas.push({ z: cm.z, prom: camada(cm.arq, anim, trocas, ids.join(','), cm.v) });
+  }
+  if (fantasia) {
+    camadas.push({ z: 900, prom: imagem(`${BASE_FANTASIAS}${av.fantasia}.png`) });
+    // peça da fantasia que acompanha o tom de pele (por exemplo, as orelhas do herói)
+    if (fantasia.pele) {
+      const cor = P.body.cores[av.pele];
+      camadas.push({ z: 899, prom: imagem(`${BASE_FANTASIAS}${fantasia.pele}.png`).then((img) => { if (!cor) return img; const [c, g] = novaTela(img.width, img.height); g.drawImage(img, 0, 0); recolorir(g, img.width, img.height, [[P.body.base, cor]]); return c; }) });
+    }
   }
   camadas.sort((a, b) => a.z - b.z);
   const imgs = await Promise.all(camadas.map((c) => c.prom));
