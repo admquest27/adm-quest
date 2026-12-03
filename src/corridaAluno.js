@@ -21,13 +21,25 @@ async function tiraDeCostas(avatar) {
   return c;
 }
 
+// Sprites e ladrilhos do próprio mapa (atlas LPC), para a corrida ter a cara do jogo. Se não carregarem, a corrida usa desenhos simples.
+let arteCarregada = null;
+function carregarArte() {
+  if (arteCarregada) return arteCarregada;
+  const base = `${import.meta.env.BASE_URL}mapa/lpc/`;
+  const imagem = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  arteCarregada = Promise.all([fetch(`${base}atlas.json`).then((r) => r.json()), imagem(`${base}atlas.png`), imagem(`${base}tijolo.png`)])
+    .then(([json, img, tijolo]) => ({ img, tijolo, fr: Object.fromEntries(Object.entries(json.frames).map(([k, v]) => [k, v.frame])) }))
+    .catch(() => { arteCarregada = null; return null; });
+  return arteCarregada;
+}
+
 // opcoes: { alvo, turma, mundo, avatar, registro, eco, ver, mostrarAdmBux, aoFechar }
 export async function abrirCorrida(opcoes) {
   const { alvo, turma, mundo, avatar, eco, ver, mostrarAdmBux, aoFechar } = opcoes;
   let atual = opcoes.registro ?? null;
   const raiz = document.createElement('div');
   raiz.className = 'corrida-tela';
-  raiz.innerHTML = `<div class="corrida-barra"><button type="button" class="mini" id="cor-sair">Sair</button><span class="corrida-info" id="cor-info"></span></div>
+  raiz.innerHTML = `<div class="corrida-barra"><button type="button" class="mini" id="cor-sair">Sair</button><span class="corrida-info" id="cor-info"></span><button type="button" class="mini" id="cor-som" aria-pressed="true">Som</button></div>
     <div class="corrida-palco"><canvas id="cor-tela" aria-label="Corrida do Castelo. Deslize para jogar."></canvas></div>
     <p class="corrida-msg" id="cor-msg" aria-live="polite"></p>`;
   document.body.appendChild(raiz);
@@ -38,6 +50,8 @@ export async function abrirCorrida(opcoes) {
   const fechar = () => { jogo?.destruir(); raiz.remove(); aoFechar?.(); };
   raiz.querySelector('#cor-sair').addEventListener('click', fechar);
   let tira = null;
+  const arte = await carregarArte();
+  if (!raiz.isConnected) return;
   try { tira = await tiraDeCostas(avatar); } catch { msg('Não consegui montar o seu avatar, mas dá para correr assim mesmo.'); }
   if (!raiz.isConnected) return;
 
@@ -69,7 +83,11 @@ export async function abrirCorrida(opcoes) {
 
   const { iniciarCorrida } = await import('./corrida.js');
   if (!raiz.isConnected) return;
-  jogo = iniciarCorrida(raiz.querySelector('#cor-tela'), tira, { recorde: atual?.recorde ?? 0, aoFim: salvar, aoComecar: () => msg('') });
+  const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim() || undefined;
+  jogo = iniciarCorrida(raiz.querySelector('#cor-tela'), tira, { arte, fonte: { titulo: css('--f-titulo'), texto: css('--f-texto') }, recorde: atual?.recorde ?? 0, aoFim: salvar, aoComecar: () => msg('') });
   raiz._jogo = jogo; // gancho para os testes visuais
+  const botaoSom = raiz.querySelector('#cor-som');
+  const mostraSom = () => { botaoSom.textContent = jogo.som() ? 'Som ligado' : 'Som desligado'; botaoSom.setAttribute('aria-pressed', String(jogo.som())); };
+  mostraSom(); botaoSom.addEventListener('click', () => { jogo.alternarSom(); mostraSom(); });
   return { fechar };
 }
