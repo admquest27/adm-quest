@@ -25,7 +25,7 @@ const LATERAL = [
 ];
 // Construções que são desenhadas como parede em perspectiva (a fachada olha para a pista e some no horizonte), em vez de cartão de frente.
 const PREDIOS = new Set(['casa-creme', 'casa-azul', 'casa-amarela', 'casa-verde', 'casa-tijolo', 'casa-pedra', 'banca-vermelha', 'banca-dourada', 'portao-ferro', 'castelo', 'mansao']);
-const FATIAS = 16; const COMPRIMENTO = 3.6; const COMPRIMENTO_MAX = 640;
+const PROF = 0.62; const FATIAS = 16; const COMPRIMENTO = 3.6; const COMPRIMENTO_MAX = 640;
 
 // Obstáculo baixo de cada cenário (a gente pula ou troca de pista)
 const BAIXO = [['fardo', 72], ['lenha-2', 72], ['caixas-mercado', 78], ['pallet-mercado', 78]];
@@ -92,6 +92,7 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     if (contorno) { ctx.lineWidth = 4; ctx.strokeStyle = contorno; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); }
     ctx.fillStyle = cor; ctx.fillText(t, x, y);
   };
+  const poligono = (pts, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fill(); };
   const arredonda = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const sprite = (nome, x, yBase, esc, alfa = 1) => {
     const f = A?.fr?.[nome]; if (!f) return false; const w = f.w * esc; const h = f.h * esc; if (w < 1.5) return true;
@@ -292,12 +293,22 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
   // olha para a pista e se afasta até o horizonte, em vez de ficar de frente como um cartão. A esquerda a fachada começa perto; à direita, longe.
   function parede(o) {
     const f = A.fr[o.nome]; const sw = f.w / FATIAS; const dz = o.comp / FATIAS;
-    const dBase = dd(Math.max(o.z, -ZC * 0.9)); ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(CX + o.off * o.lado * LW * dBase, yd(dBase), 20 * dBase * o.esc, 5 * dBase, 0, 0, 6.3); ctx.fill();
+    const dBase = dd(Math.max(o.z, -ZC * 0.9));
+    // sombra no chão, do tamanho da planta da casa
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; poligono([[CX + o.off * o.lado * LW * dBase, yd(dBase)], [CX + (o.off + PROF) * o.lado * LW * dBase, yd(dBase)], [CX + (o.off + PROF) * o.lado * LW * dd(Math.max(o.z + o.comp, -ZC * 0.9)), yd(dd(Math.max(o.z + o.comp, -ZC * 0.9)))], [CX + o.off * o.lado * LW * dd(Math.max(o.z + o.comp, -ZC * 0.9)), yd(dd(Math.max(o.z + o.comp, -ZC * 0.9)))]], 'rgba(0,0,0,.14)');
+    // lateral que olha para a pista, em fatias; as mais longe escurecem um pouco (neblina e luz)
     for (let j = 0; j < FATIAS; j++) {
       const za = Math.max(o.z + j * dz, -ZC * 0.9); const zb = Math.max(o.z + (j + 1) * dz, -ZC * 0.9); if (zb <= za) continue;
       const da = dd(za); const db = dd(zb); const dm = dd((za + zb) / 2); const xa = CX + o.off * o.lado * LW * da; const xb = CX + o.off * o.lado * LW * db;
-      const col = o.lado < 0 ? j : FATIAS - 1 - j; const x0 = Math.min(xa, xb);
-      ctx.drawImage(A.img, f.x + col * sw, f.y, sw, f.h, x0, yd(dm) - f.h * o.esc * dm, Math.abs(xb - xa) + 0.8, f.h * o.esc * dm);
+      const col = o.lado < 0 ? j : FATIAS - 1 - j; const x0 = Math.min(xa, xb); const larg = Math.abs(xb - xa) + 0.8; const alt = f.h * o.esc * dm; const y0 = yd(dm) - alt;
+      ctx.drawImage(A.img, f.x + col * sw, f.y, sw, f.h, x0, y0, larg, alt);
+      ctx.fillStyle = `rgba(20,25,50,${0.04 + 0.16 * (j / FATIAS)})`; ctx.fillRect(x0, y0, larg, alt);
+    }
+    // a empena (fundo da casa) que fica de frente para quem corre: dá a profundidade da construção. Usa um pedaço da fachada, mais escuro.
+    if (o.z > -ZC * 0.6) {
+      const d0 = dd(o.z); const xi = CX + o.off * o.lado * LW * d0; const xo = CX + (o.off + PROF) * o.lado * LW * d0; const x0 = Math.min(xi, xo); const larg = Math.abs(xo - xi); const alt = f.h * o.esc * d0; const y0 = yd(d0) - alt;
+      const cw = f.w * 0.42; ctx.drawImage(A.img, o.lado < 0 ? f.x + f.w - cw : f.x, f.y, cw, f.h, x0, y0, larg, alt);
+      ctx.fillStyle = 'rgba(10,12,35,.34)'; ctx.fillRect(x0, y0, larg, alt);
     }
   }
 
