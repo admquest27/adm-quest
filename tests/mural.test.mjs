@@ -1,7 +1,7 @@
 // Testes do mural da turma e dos gestos entre integrantes da guilda.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fasesDaMeta, marcosDoAluno, muralDaTurma, textoEtapa, svgTorre, ETAPAS } from '../src/mural.js';
+import { fasesDaMeta, marcosDoAluno, muralDaTurma, textoEtapa, ETAPAS } from '../src/mural.js';
 import { FRASES, diaDe, diasRecentes, idGesto, colegasDaGuilda, podeAcenar, recebidos } from '../src/gestos.js';
 
 const fases = [
@@ -40,12 +40,7 @@ test('mural: número exagerado no perfil não passa de uma fase a mais por aluno
   assert.equal(m.etapa, 2);
   const cheia = muralDaTurma({ fases, estados: todas, perfis: { a: { marcos: { m1: 4 } } }, mundo: 'm1' });
   assert.equal(cheia.etapa, ETAPAS.length);
-  assert.match(textoEtapa(cheia), /toda acesa/);
-});
-
-test('torre: acende tantas janelas quanto a etapa', () => {
-  assert.equal((svgTorre(0).match(/#ffd35a/g) ?? []).length, 0);
-  assert.equal((svgTorre(3).match(/fill="#ffd35a" stroke/g) ?? []).length, 3);
+  assert.match(textoEtapa(cheia), /Todas as janelas/);
 });
 
 test('gestos: seis frases, dia de Brasília e ids estáveis', () => {

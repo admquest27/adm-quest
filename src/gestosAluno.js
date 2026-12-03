@@ -4,14 +4,14 @@ import { db } from './firebase.js';
 import { esc } from './ui.js';
 import { imgAvatar } from './avatar.js';
 import { FRASES, idGesto, colegasDaGuilda, podeAcenar } from './gestos.js';
-import { svgTorre, textoEtapa } from './mural.js';
+import { textoEtapa } from './mural.js';
 
 const nomeDe = (perfis, uid) => perfis[uid]?.apelido ?? 'Colega';
 
-// Cartão da torre da turma: só o total, nunca quem contribuiu mais ou menos.
+// Cartão do castelo da turma: só o total, nunca quem contribuiu mais ou menos. A imagem é preenchida depois (preencherTorres).
 export function htmlMural(m) {
-  return `<section class="mural"><div class="mural-torre">${svgTorre(m.etapa, 84)}</div>
-    <div class="mural-texto"><h2>Torre da turma</h2><p>${esc(textoEtapa(m))}</p>
+  return `<section class="mural"><div class="mural-torre"><img data-torre="${m.etapa}" alt="Castelo da turma com ${m.etapa} de 4 grupos de janelas acesos" width="112" height="135"></div>
+    <div class="mural-texto"><h2>Castelo da turma</h2><p>${esc(textoEtapa(m))}</p>
     ${m.pct == null ? '' : `<div class="mural-barra" role="img" aria-label="${m.pct}% das fases concluídas pela turma"><i style="width:${m.pct}%"></i></div><p class="nota">${m.pct}% das fases concluídas pela turma</p>`}</div></section>`;
 }
 

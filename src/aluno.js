@@ -36,6 +36,7 @@ import { muralDaTurma, marcosDoAluno } from './mural.js';
 import { diaDe, diasRecentes, recebidos as gestosRecebidos } from './gestos.js';
 import { htmlMural, htmlGestos, enviarGesto, avisarProfessor } from './gestosAluno.js';
 import { htmlCartaoCorrida, abrirCorrida } from './corridaAluno.js';
+import { preencherTorres } from './torreMural.js';
 
 // o que precisa ter chegado do banco antes de abrir o mapa
 const ESSENCIAIS = ['turma', 'mundo', 'fases', 'progresso', 'aval'];
@@ -76,6 +77,7 @@ export function iniciarAluno(user, opcoes = {}) {
     // bolinha no botão Guilda quando há convite para a guilda esperando resposta
     const atvG = atividadeGuilda(st.mundoId);
     if (!ver && !grupoDe(st.grupos, atvG, alvo) && convitesPara(st.grupos, atvG, alvo).length) app.querySelector('.jg-menu [data-nav="guilda"]')?.classList.add('com-aviso');
+    preencherTorres(app);
     // gestos novos na guilda também acendem o botão; ao sair da página da guilda, os que apareceram contam como vistos
     if (!st.naGuilda && st.vistoPendente > st.vistoGestos) { st.vistoGestos = st.vistoPendente; try { localStorage.setItem(`admq-gestos-visto-${alvo}`, String(st.vistoGestos)); } catch { /* sem armazenamento */ } }
     if (!ver && !st.naGuilda && gestosDaGuilda().novos > 0) app.querySelector('.jg-menu [data-nav="guilda"]')?.classList.add('com-aviso');

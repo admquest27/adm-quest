@@ -1,4 +1,4 @@
-// Mural da turma: a torre do castelo acende uma janela a cada etapa da meta coletiva.
+// Mural da turma: o castelo acende um grupo de janelas a cada etapa da meta coletiva.
 // Cada aluno guarda no próprio perfil quantas fases do mundo ele concluiu (campo "marcos", só um número por mundo).
 // A turma lê os perfis que já lê e soma. O mural mostra só o total, nunca quem contribuiu mais ou menos. Funções puras.
 
@@ -22,18 +22,7 @@ export function muralDaTurma({ fases, estados, perfis, mundo }) {
   return { pct, etapa, proxima: ETAPAS[etapa] ?? null };
 }
 
-export const textoEtapa = (m) => (m.pct == null ? 'A torre começa a acender quando a turma concluir as primeiras fases.'
-  : m.etapa >= ETAPAS.length ? 'A torre está toda acesa. A turma chegou lá junta!'
-    : m.etapa === 0 ? 'A torre ainda está apagada. Cada fase concluída ajuda a acendê-la.'
+export const textoEtapa = (m) => (m.pct == null ? 'O castelo começa a acender quando a turma concluir as primeiras fases.'
+  : m.etapa >= ETAPAS.length ? 'Todas as janelas estão acesas. A turma chegou lá junta!'
+    : m.etapa === 0 ? 'O castelo ainda está apagado. Cada fase concluída ajuda a acender as janelas.'
       : `${m.etapa === 1 ? 'Uma janela acesa' : `${m.etapa} janelas acesas`}. Faltam ${m.proxima - m.pct}% para a próxima.`);
-
-// Desenho da torre (SVG): quatro janelas que acendem conforme a etapa.
-export function svgTorre(etapa, tam = 96) {
-  const jan = [[26, 52], [46, 52], [26, 82], [46, 82]];
-  return `<svg class="torre" width="${tam}" height="${Math.round(tam * 1.25)}" viewBox="0 0 80 100" role="img" aria-label="Torre da turma com ${etapa} de 4 janelas acesas">
-    <rect x="14" y="34" width="52" height="64" fill="#8b7d6b" stroke="#3b332b" stroke-width="3"/>
-    <path d="M10 36 L40 10 L70 36 Z" fill="#9b3d2e" stroke="#3b332b" stroke-width="3"/>
-    <rect x="34" y="82" width="12" height="16" rx="6" fill="#4a3322"/>
-    ${jan.map(([x, y], i) => `<rect x="${x}" y="${y}" width="9" height="13" rx="2" fill="${i < etapa ? '#ffd35a' : '#3b332b'}" stroke="#3b332b" stroke-width="2"/>${i < etapa ? `<rect x="${x - 3}" y="${y - 3}" width="15" height="19" rx="4" fill="#ffd35a" opacity="0.28"/>` : ''}`).join('')}
-  </svg>`;
-}
