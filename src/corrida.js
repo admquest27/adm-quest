@@ -5,23 +5,23 @@
 // As estrelas só valem pontos na corrida (não são AdmBux).
 
 const W = 360; const H = 560; const HOR = 180; const PY = 482; const ZC = 700; const LW = 104; const CX = 180;
-const MUNDO_W = 1024; const MUNDO_H = 512; const ROLAR_T = 0.55;
+const LAT = 512; const RW = 348; const ROLAR_T = 0.55;
 const FONTE_PADRAO = { titulo: 'Fredoka, system-ui, sans-serif', texto: 'Nunito, system-ui, sans-serif' };
 
-// Cenários: céu, cor de fundo do chão (onde o ladrilho não alcança) e como desenhar as laterais.
+// Cenários: céu, cor de fundo do chão, colinas, mata e marcos distantes (nomes do atlas do mapa) e o véu de neblina sobre eles.
 const CEN = [
-  { nome: 'Vila', ceu: ['#7cc3ea', '#e2f1f0'], fundo: '#3b8a37', neblina: '#e2f1f0', montanha: 'rgba(60,80,120,.28)' },
-  { nome: 'Floresta', ceu: ['#4c7f78', '#a3c4ad'], fundo: '#245a2c', neblina: '#a3c4ad', montanha: 'rgba(20,50,50,.35)' },
-  { nome: 'Ponte do rio', ceu: ['#f2a56c', '#fbe0a8'], fundo: '#1a6a99', neblina: '#fbe0a8', montanha: 'rgba(120,70,60,.3)' },
-  { nome: 'Castelo', ceu: ['#2c2a4a', '#7a5278'], fundo: '#3a3452', neblina: '#7a5278', montanha: 'rgba(15,10,40,.45)' },
+  { nome: 'Vila', ceu: ['#6fb6e8', '#e2f1f0'], fundo: '#3b8a37', neblina: '#e2f1f0', colinas: ['#9bcaa8', '#74b27f'], copas: ['copa-1', 'copa-2', 'copa-3', 'pinho-fino'], marcos: [['torre-relogio', 90, 0.5], ['mansao', 470, 0.22], ['coreto', 640, 0.5]], veu: 'rgba(226,241,240,.3)' },
+  { nome: 'Floresta', ceu: ['#4c7f78', '#a3c4ad'], fundo: '#245a2c', neblina: '#a3c4ad', colinas: ['#6a9a90', '#477a68'], copas: ['pinho-1', 'pinho-2', 'pinho-alto', 'pinho-3'], marcos: [], veu: 'rgba(163,196,173,.32)' },
+  { nome: 'Ponte do rio', ceu: ['#f2a56c', '#fbe0a8'], fundo: '#1a6a99', neblina: '#fbe0a8', colinas: ['#dd9a72', '#b8685c'], copas: ['palmeira-1', 'cerejeira-a'], marcos: [['castelo', 380, 0.5]], veu: 'rgba(251,224,168,.3)' },
+  { nome: 'Castelo', ceu: ['#2c2a4a', '#7a5278'], fundo: '#3a3452', neblina: '#7a5278', colinas: ['#43375f', '#2e2548'], copas: ['pinho-alto', 'pinho-1'], marcos: [['torre-grande', 130, 0.55], ['castelo', 470, 0.65], ['torre-relogio', 650, 0.5]], veu: 'rgba(30,20,60,.5)' },
 ];
 
-// Elementos do cenário que ficam nas laterais, por cenário (nomes do atlas do mapa) e a escala de cada um.
+// Elementos que ficam nas laterais, por cenário, em três faixas: pequenos (perto da pista), médios e grandes (ao fundo).
 const LATERAL = [
-  { sprites: [['casa-creme', 1.05], ['casa-azul', 1.05], ['casa-amarela', 1.05], ['casa-verde', 1.05], ['casa-tijolo', 1.05], ['copa-1', 1.3], ['copa-2', 1.3], ['copa-3', 1.3], ['cerejeira-a', 1.2], ['banca-vermelha', 1.05], ['coreto', 1.0], ['arbusto-1', 1.2]], poste: 'poste-luz' },
-  { sprites: [['pinho-1', 1.4], ['pinho-2', 1.4], ['pinho-alto', 1.3], ['pinho-3', 1.4], ['pinho-fino', 1.4], ['copa-outono', 1.3], ['tronco-3', 1.2], ['arbusto-3', 1.2]], poste: null },
-  { sprites: [['cerejeira-a', 1.15], ['palmeira-1', 1.1], ['arbusto-2', 1.3], ['copa-1', 1.1]], poste: 'poste-luz' },
-  { sprites: [['torre-grande', 0.95], ['castelo', 1.0], ['torre-relogio', 1.1], ['portao-ferro', 1.1], ['pinho-alto', 1.2]], poste: 'lampiao' },
+  { pequenos: ['arbusto-1', 'arbusto-2', 'arbusto-3', 'flor-amarela', 'flor-vermelha', 'flor-branca', 'flor-azul', 'mato'], medios: ['casa-creme', 'casa-azul', 'casa-amarela', 'casa-verde', 'casa-tijolo', 'banca-vermelha', 'coreto', 'cerejeira-a'], grandes: ['copa-1', 'copa-2', 'copa-3', 'copa-4', 'pinho-alto', 'cerejeira-a'], poste: 'poste-luz' },
+  { pequenos: ['mato', 'arbusto-3', 'arbusto-4', 'flor-branca', 'tronco-2'], medios: ['pinho-1', 'pinho-2', 'pinho-3', 'pinho-fino', 'copa-outono'], grandes: ['pinho-alto', 'pinho-1', 'pinho-2', 'copa-outono'], poste: null },
+  { pequenos: [], medios: ['palmeira-1', 'cerejeira-a', 'arbusto-1'], grandes: ['copa-1', 'pinho-alto', 'palmeira-1'], poste: 'poste-luz' },
+  { pequenos: ['lampiao', 'lenha-1'], medios: ['portao-ferro', 'torre-relogio', 'pinho-alto'], grandes: ['torre-grande', 'castelo', 'mansao'], poste: 'lampiao' },
 ];
 // Obstáculo baixo de cada cenário (a gente pula ou troca de pista)
 const BAIXO = [['fardo', 72], ['lenha-2', 72], ['caixas-mercado', 78], ['pallet-mercado', 78]];
@@ -128,37 +128,54 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(2, 34, 100, 6);
   });
 
-  // ---------- chão visto de cima, em um canvas que é espremido linha a linha para dar a perspectiva ----------
-  const chaos = [];
+  // ---------- chão (visto de cima) e fundo distante, montados uma vez por cenário ----------
+  const chaos = []; const fundos = [];
+  const novoCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
+  const reduzir = (cv2, k) => { const [c, g] = novoCanvas(Math.ceil(cv2.width / k), Math.ceil(cv2.height / k)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv2, 0, 0, c.width, c.height); return c; };
   function construirChao(i) {
-    const cv2 = document.createElement('canvas'); cv2.width = MUNDO_W; cv2.height = MUNDO_H; const g = cv2.getContext('2d'); g.imageSmoothingEnabled = false;
     const grama = ladrilho('t-grama', 1, 5); const mato = ladrilho('t-grama', 0, 5); const terra = ladrilho('t-terra', 1, 3); const pedras = ladrilho('t-terra', 1, 5); const agua = ladrilho('t-agua', 1, 5);
-    const cor = CEN[i].fundo; const xe = MUNDO_W / 2 - 174; const xd2 = MUNDO_W / 2 + 174;
-    const ladrilhar = (t, x0, x1, esc = 2, sorteia = null) => { for (let ty = 0; ty < MUNDO_H; ty += 32 * esc) for (let tx = x0; tx < x1; tx += 32 * esc) { const u = sorteia && hash(tx, ty + i) < 0.18 ? sorteia : t; if (u) g.drawImage(u, tx, ty, 32 * esc, 32 * esc); else { g.fillStyle = cor; g.fillRect(tx, ty, 32 * esc, 32 * esc); } } };
-    // laterais
-    if (i === 0 || i === 1) { ladrilhar(grama, 0, MUNDO_W, 2, mato); if (i === 1) { g.fillStyle = 'rgba(8,30,20,.38)'; g.fillRect(0, 0, MUNDO_W, MUNDO_H); } }
-    else if (i === 2) ladrilhar(agua, 0, MUNDO_W, 2);
-    else { if (A?.tijolo) ladrilhar(A.tijolo, 0, MUNDO_W, 2); else ladrilhar(null, 0, MUNDO_W); g.fillStyle = 'rgba(20,10,45,.5)'; g.fillRect(0, 0, MUNDO_W, MUNDO_H); }
-    if (i === 0) { for (let k = 0; k < 90; k++) { const x = hash(k, 1) * MUNDO_W; if (x > xe - 20 && x < xd2 + 20) continue; const nm = ['flor-amarela', 'flor-vermelha', 'flor-branca', 'flor-azul'][k % 4]; const f = A?.fr?.[nm]; if (f) g.drawImage(A.img, f.x, f.y, f.w, f.h, x, hash(k, 2) * MUNDO_H, f.w * 1.2, f.h * 1.2); } }
+    const cor = CEN[i].fundo;
+    // laterais: ladrilhos do mapa, com manchas claras e escuras que repetem sem emenda (nada de flores aqui: elas ficam nos sprites)
+    const [lat, g] = novoCanvas(LAT, LAT);
+    const base = (t, sorteia = null) => { for (let ty = 0; ty < LAT; ty += 64) for (let tx = 0; tx < LAT; tx += 64) { const u = sorteia && hash(tx, ty + i) < 0.13 ? sorteia : t; if (u) g.drawImage(u, tx, ty, 64, 64); else { g.fillStyle = cor; g.fillRect(tx, ty, 64, 64); } } };
+    const manchas = (claro, escuro, n, alfa) => { for (let k = 0; k < n; k++) { const x = hash(k, 11 + i) * LAT; const y = hash(k, 12 + i) * LAT; const r = 34 + hash(k, 13) * 70; g.fillStyle = k % 2 ? claro : escuro; g.globalAlpha = alfa; for (const dx of [-LAT, 0, LAT]) for (const dy of [-LAT, 0, LAT]) { g.beginPath(); g.ellipse(x + dx, y + dy, r, r * 0.7, hash(k, 14) * 3, 0, 6.3); g.fill(); } } g.globalAlpha = 1; };
+    if (i === 0) { base(grama, mato); manchas('#b6e06a', '#1f5a28', 18, 0.1); }
+    else if (i === 1) { base(grama, mato); g.fillStyle = 'rgba(8,30,20,.42)'; g.fillRect(0, 0, LAT, LAT); manchas('#6aa05a', '#06200f', 18, 0.14); g.fillStyle = '#7a5a2a'; for (let k = 0; k < 160; k++) g.fillRect(hash(k, 21) * LAT, hash(k, 22) * LAT, 4, 2); }
+    else if (i === 2) { base(agua); manchas('#46b9e6', '#0e4f7a', 16, 0.12); g.fillStyle = 'rgba(255,255,255,.32)'; for (let k = 0; k < 90; k++) g.fillRect(hash(k, 31) * (LAT - 14), hash(k, 32) * LAT, 8 + hash(k, 33) * 8, 2); }
+    else { if (A?.tijolo) { for (let ty = 0; ty < LAT; ty += 64) for (let tx = 0; tx < LAT; tx += 64) g.drawImage(A.tijolo, tx, ty, 64, 64); } else { g.fillStyle = cor; g.fillRect(0, 0, LAT, LAT); } g.fillStyle = 'rgba(20,10,45,.5)'; g.fillRect(0, 0, LAT, LAT); manchas('#7a6a96', '#0a0618', 14, 0.12); }
     // a pista
+    const [pista, p] = novoCanvas(RW, LAT);
     if (i === 2) {
-      for (let v = 0; v < MUNDO_H; v += 24) { const l = 30 + hash(v, 7) * 8; g.fillStyle = `hsl(28,42%,${l}%)`; g.fillRect(xe, v, xd2 - xe, 22); g.fillStyle = 'rgba(30,15,5,.55)'; g.fillRect(xe, v + 22, xd2 - xe, 2); g.fillStyle = 'rgba(30,15,5,.6)'; g.fillRect(xe + 10, v + 8, 3, 3); g.fillRect(xd2 - 14, v + 8, 3, 3); }
-      g.fillStyle = '#3a2412'; g.fillRect(xe - 12, 0, 12, MUNDO_H); g.fillRect(xd2, 0, 12, MUNDO_H); g.fillStyle = '#7a5230'; for (let v = 0; v < MUNDO_H; v += 64) { g.fillRect(xe - 16, v, 20, 12); g.fillRect(xd2 - 4, v, 20, 12); }
+      for (let v = 0; v < LAT; v += 24) { const l = 30 + hash(v, 7) * 8; p.fillStyle = `hsl(28,42%,${l}%)`; p.fillRect(0, v, RW, 22); p.fillStyle = 'rgba(30,15,5,.55)'; p.fillRect(0, v + 22, RW, 2); p.fillStyle = 'rgba(30,15,5,.6)'; p.fillRect(10, v + 8, 3, 3); p.fillRect(RW - 14, v + 8, 3, 3); }
+      p.fillStyle = '#3a2412'; p.fillRect(0, 0, 10, LAT); p.fillRect(RW - 10, 0, 10, LAT); p.fillStyle = '#7a5230'; for (let v = 0; v < LAT; v += 64) { p.fillRect(0, v, 14, 12); p.fillRect(RW - 14, v, 14, 12); }
     } else if (i === 3) {
-      for (let ty = 0; ty < MUNDO_H; ty += 64) for (let tx = xe; tx < xd2; tx += 64) { if (A?.tijolo) g.drawImage(A.tijolo, tx, ty, 64, 64); else { g.fillStyle = '#8d8599'; g.fillRect(tx, ty, 64, 64); } }
-      g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(xe, 0, xd2 - xe, MUNDO_H); g.fillStyle = '#241d33'; g.fillRect(xe - 8, 0, 8, MUNDO_H); g.fillRect(xd2, 0, 8, MUNDO_H);
+      for (let ty = 0; ty < LAT; ty += 64) for (let tx = 0; tx < RW; tx += 64) { if (A?.tijolo) p.drawImage(A.tijolo, tx, ty, 64, 64); else { p.fillStyle = '#8d8599'; p.fillRect(tx, ty, 64, 64); } }
+      p.fillStyle = 'rgba(255,255,255,.2)'; p.fillRect(0, 0, RW, LAT); p.fillStyle = '#241d33'; p.fillRect(0, 0, 8, LAT); p.fillRect(RW - 8, 0, 8, LAT);
     } else {
-      for (let ty = 0; ty < MUNDO_H; ty += 64) for (let tx = xe; tx < xd2; tx += 64) { const u = hash(tx, ty) < 0.35 ? pedras : terra; if (u) g.drawImage(u, tx, ty, 64, 64); else { g.fillStyle = '#b9854e'; g.fillRect(tx, ty, 64, 64); } }
-      if (i === 1) { g.fillStyle = 'rgba(30,20,5,.22)'; g.fillRect(xe, 0, xd2 - xe, MUNDO_H); }
-      const borda = (x0, dir) => { const gr = g.createLinearGradient(x0, 0, x0 + dir * 16, 0); gr.addColorStop(0, 'rgba(40,25,8,.6)'); gr.addColorStop(1, 'rgba(40,25,8,0)'); g.fillStyle = gr; g.fillRect(dir > 0 ? x0 : x0 - 16, 0, 16, MUNDO_H); };
-      borda(xe, 1); borda(xd2, -1);
+      for (let ty = 0; ty < LAT; ty += 64) for (let tx = 0; tx < RW; tx += 64) { const u = hash(tx, ty) < 0.35 ? pedras : terra; if (u) p.drawImage(u, tx, ty, 64, 64); else { p.fillStyle = '#b9854e'; p.fillRect(tx, ty, 64, 64); } }
+      if (i === 1) { p.fillStyle = 'rgba(30,20,5,.22)'; p.fillRect(0, 0, RW, LAT); }
+      const borda = (x0, dir) => { const gr = p.createLinearGradient(x0, 0, x0 + dir * 18, 0); gr.addColorStop(0, 'rgba(40,25,8,.65)'); gr.addColorStop(1, 'rgba(40,25,8,0)'); p.fillStyle = gr; p.fillRect(dir > 0 ? x0 : x0 - 18, 0, 18, LAT); };
+      borda(0, 1); borda(RW, -1);
     }
-    // divisórias das pistas, que correm junto com o chão
-    g.fillStyle = i === 3 ? 'rgba(255,215,120,.45)' : 'rgba(255,240,205,.3)';
-    for (let v = 0; v < MUNDO_H; v += 128) { g.fillRect(MUNDO_W / 2 - LW / 2 - 3, v, 6, 56); g.fillRect(MUNDO_W / 2 + LW / 2 - 3, v, 6, 56); }
-    return cv2;
+    p.fillStyle = i === 3 ? 'rgba(255,215,120,.45)' : 'rgba(255,240,205,.3)';
+    for (let v = 0; v < LAT; v += 128) { p.fillRect(RW / 2 - LW / 2 - 3, v, 6, 56); p.fillRect(RW / 2 + LW / 2 - 3, v, 6, 56); }
+    const latL = reduzir(lat, 4); const pistaL = reduzir(pista, 4);
+    return { pista, pistaL, padN: ctx.createPattern(lat, 'repeat'), padL: ctx.createPattern(latL, 'repeat') };
   }
   const chaoDe = (i) => { if (!chaos[i]) chaos[i] = construirChao(i); return chaos[i]; };
+
+  // Fundo distante: duas faixas de colinas, uma linha de mata e marcos (torre, castelo), numa tira de 720 px que se repete e anda devagar.
+  function construirFundo(i) {
+    const c = CEN[i]; const [cv2, g] = novoCanvas(720, 120);
+    const colina = (basey, amp, fase, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(0, 120); for (let x = 0; x <= 720; x += 6) g.lineTo(x, basey + amp * Math.sin((x / 720) * Math.PI * 4 + fase) + amp * 0.45 * Math.sin((x / 720) * Math.PI * 10 + fase * 2)); g.lineTo(720, 120); g.closePath(); g.fill(); };
+    colina(62, 16, 0, c.colinas[0]); colina(84, 11, 1.7, c.colinas[1]);
+    const nomes = c.copas; const pinta = (nome, x, esc, y = 118) => { const f = A?.fr?.[nome]; if (!f) return; for (const dx of [-720, 0, 720]) g.drawImage(A.img, f.x, f.y, f.w, f.h, x + dx - (f.w * esc) / 2, y - f.h * esc, f.w * esc, f.h * esc); };
+    for (const [nome, x, esc] of c.marcos) pinta(nome, x, esc, 104);
+    if (A && nomes.length) for (let x = 6; x < 720; x += 30) pinta(nomes[Math.floor(hash(x, i + 3) * nomes.length) % nomes.length], x + hash(x, 5) * 12, 0.36 + hash(x, 6) * 0.14, 119 - hash(x, 7) * 6);
+    g.fillStyle = c.veu; g.fillRect(0, 0, 720, 120);
+    return cv2;
+  }
+  const fundoDe = (i) => { if (!fundos[i]) fundos[i] = construirFundo(i); return fundos[i]; };
 
   // ---------- estado da partida ----------
   const reset = () => {
@@ -239,45 +256,54 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
   const trocar = (d) => { const n = Math.max(0, Math.min(2, s.lane + d)); if (n !== s.lane) { s.lane = n; tom(330, 420, 0.06, 'triangle', 0.025); } };
 
   // ---------- desenho ----------
-  const cenario = () => CEN[Math.max(0, s.trecho) % 4];
   const idxCen = () => Math.max(0, s.trecho) % 4;
 
   function ceu() {
-    const c = cenario(); const g = ctx.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, c.ceu[0]); g.addColorStop(1, c.ceu[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, HOR + 1);
-    if (idxCen() === 3) { ctx.fillStyle = '#fff'; for (let k = 0; k < 24; k++) { ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(s.t * 2 + k)); ctx.fillRect(hash(k, 4) * W, hash(k, 6) * 110, 2, 2); } ctx.globalAlpha = 1; } else {
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; s.nuvens.forEach((n) => { arredonda(n.x - n.w / 2, n.y, n.w, 12, 6); ctx.fill(); arredonda(n.x - n.w / 4, n.y - 7, n.w / 2, 12, 6); ctx.fill(); });
-    }
-    ctx.fillStyle = c.montanha; const off = (s.dist * 0.01) % 140;
-    for (let i = -1; i < 4; i++) { const x = i * 140 - off; ctx.beginPath(); ctx.moveTo(x, HOR); ctx.lineTo(x + 70, HOR - 54 - 20 * hash(i + Math.floor(s.dist / 14000), 3)); ctx.lineTo(x + 140, HOR); ctx.fill(); }
+    const i = idxCen(); const c = CEN[i]; const g = ctx.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, c.ceu[0]); g.addColorStop(1, c.ceu[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, HOR + 1);
+    // sol ou lua
+    if (i === 0) { ctx.fillStyle = 'rgba(255,240,170,.35)'; ctx.beginPath(); ctx.arc(268, 70, 34, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(268, 70, 19, 0, 6.3); ctx.fill(); }
+    if (i === 2) { ctx.fillStyle = 'rgba(255,170,90,.4)'; ctx.beginPath(); ctx.arc(150, 150, 70, 0, 6.3); ctx.fill(); ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.arc(150, 150, 44, 0, 6.3); ctx.fill(); }
+    if (i === 3) { ctx.fillStyle = '#fff'; for (let k = 0; k < 28; k++) { ctx.globalAlpha = 0.3 + 0.55 * Math.abs(Math.sin(s.t * 2 + k)); ctx.fillRect(hash(k, 4) * W, hash(k, 6) * 120, 2, 2); } ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,230,.22)'; ctx.beginPath(); ctx.arc(282, 62, 30, 0, 6.3); ctx.fill(); ctx.fillStyle = '#f3efd8'; ctx.beginPath(); ctx.arc(282, 62, 17, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(160,150,130,.5)'; ctx.beginPath(); ctx.arc(276, 58, 4, 0, 6.3); ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(255,255,255,.85)'; s.nuvens.forEach((n) => { arredonda(n.x - n.w / 2, n.y, n.w, 12, 6); ctx.fill(); arredonda(n.x - n.w / 4, n.y - 7, n.w / 2, 12, 6); ctx.fill(); }); }
+    // colinas, mata e construções distantes, que andam devagar (efeito de profundidade)
+    const fd = fundoDe(i); const off = (s.dist * 0.012) % 720; ctx.drawImage(fd, -off, HOR - 120); ctx.drawImage(fd, -off + 720, HOR - 120);
   }
 
+  // O chão da pista é um canvas visto de cima, espremido linha a linha. Longe, usa uma cópia reduzida para não tremer.
   function chao() {
     const i = idxCen(); const c = CEN[i]; ctx.fillStyle = c.fundo; ctx.fillRect(0, HOR, W, H - HOR);
-    const mundo = chaoDe(i); ctx.imageSmoothingEnabled = true;
+    const m = chaoDe(i); ctx.imageSmoothingEnabled = true;
     for (let y = HOR; y < H; y += 2) {
       const d = Math.max(0.025, (y + 1 - HOR) / (PY - HOR)); const z = ZC * (1 / d - 1);
-      const v = Math.floor(((z + s.dist) / 2.3) % MUNDO_H + MUNDO_H) % MUNDO_H;
-      const esq = MUNDO_W / 2 - CX / d; const dir = MUNDO_W / 2 + (W - CX) / d;
-      const sx0 = Math.max(0, esq); const sx1 = Math.min(MUNDO_W, dir); if (sx1 - sx0 < 2) continue;
-      ctx.drawImage(mundo, sx0, v, sx1 - sx0, 1, CX + (sx0 - MUNDO_W / 2) * d, y, (sx1 - sx0) * d, 2.2);
+      const v = ((Math.floor((z + s.dist) / 2.3) % LAT) + LAT) % LAT; const perto = d >= 0.42; const k = perto ? 1 : 4;
+      const pad = perto ? m.padN : m.padL; pad.setTransform(new DOMMatrix([d * k, 0, 0, k, CX, y - v]));
+      ctx.fillStyle = pad; ctx.fillRect(0, y, W, 2.2);
+      if (perto) ctx.drawImage(m.pista, 0, v, RW, 1, CX - (RW / 2) * d, y, RW * d, 2.2); else ctx.drawImage(m.pistaL, 0, Math.floor(v / 4), RW / 4, 1, CX - (RW / 2) * d, y, RW * d, 2.2);
     }
     ctx.imageSmoothingEnabled = false;
-    const g = ctx.createLinearGradient(0, HOR, 0, HOR + 90); g.addColorStop(0, c.neblina); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.75; ctx.fillStyle = g; ctx.fillRect(0, HOR, W, 90); ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(0, HOR, 0, HOR + 90); g.addColorStop(0, c.neblina); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.8; ctx.fillStyle = g; ctx.fillRect(0, HOR, W, 90); ctx.globalAlpha = 1;
   }
 
+  // Laterais em três faixas (arbustos e flores perto, construções e árvores no meio, árvores grandes ao fundo), para não ficar um verde chapado.
   function lateral() {
-    const i = idxCen(); const L = LATERAL[i]; const passo = 300; const k0 = Math.floor(s.dist / passo); const lista = [];
-    for (let k = k0; k < k0 + 10; k++) for (let lado = -1; lado <= 1; lado += 2) {
-      const z = k * passo - s.dist; if (z < -ZC * 0.35) continue;
-      const h1 = hash(k, lado * 7 + i); const h2 = hash(k + 31, lado * 3);
-      if (L.poste && (k + (lado > 0 ? 1 : 0)) % 2 === 0) lista.push({ z, lado, k, nome: L.poste, esc: 1.0, off: 1.95 });
-      else if (h1 < 0.78) { const [nome, esc] = L.sprites[Math.floor(h2 * L.sprites.length) % L.sprites.length]; lista.push({ z, lado, k, nome, esc, off: 2.45 + hash(k, lado) * 0.55 }); }
-    }
+    const i = idxCen(); const L = LATERAL[i]; const lista = [];
+    const faixa = (nomes, passo, chance, off0, off1, esc, semente) => {
+      if (!nomes.length) return;
+      const k0 = Math.floor(s.dist / passo);
+      for (let k = k0; k < k0 + Math.ceil(2800 / passo); k++) for (let lado = -1; lado <= 1; lado += 2) {
+        const z = k * passo - s.dist; if (z < -ZC * 0.35) continue;
+        if (hash(k, lado * 5 + semente + i * 17) > chance) continue;
+        const nome = nomes[Math.floor(hash(k + 91, lado + semente) * nomes.length) % nomes.length];
+        lista.push({ z, lado, nome, esc: esc * (0.9 + hash(k, 8 + semente) * 0.25), off: off0 + hash(k + 13, lado + semente) * (off1 - off0) });
+      }
+    };
+    faixa(L.pequenos, 130, 0.6, 2.0, 2.35, 1.5, 1); faixa(L.medios, 280, 0.8, 2.55, 3.3, 1.05, 2); faixa(L.grandes, 240, 0.85, 3.7, 5.4, 1.3, 3);
+    if (L.poste) { const k0 = Math.floor(s.dist / 360); for (let k = k0; k < k0 + 8; k++) for (let lado = -1; lado <= 1; lado += 2) { const z = (k + (lado > 0 ? 0.5 : 0)) * 360 - s.dist; if (z > -ZC * 0.35) lista.push({ z, lado, nome: L.poste, esc: 1, off: 1.92 }); } }
     lista.sort((a, b) => b.z - a.z);
     lista.forEach((o) => {
       const d = dd(o.z); const y = yd(d); const x = CX + o.off * o.lado * LW * d;
-      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * d * o.esc, 8 * d, 0, 0, 6.3); ctx.fill();
-      if (!sprite(o.nome, x, y, d * o.esc)) { ctx.fillStyle = '#2f6a3a'; ctx.beginPath(); ctx.arc(x, y - 50 * d, 34 * d, 0, 6.3); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, y, 30 * d * o.esc, 7 * d, 0, 0, 6.3); ctx.fill();
+      sprite(o.nome, x, y, d * o.esc);
     });
   }
 
@@ -302,7 +328,12 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     ctx.translate(x, y + 8 + balanco);
     let ex = 1; let ey = 1;
     if (noAr) { ey = 1 + Math.min(0.12, Math.abs(s.vh) / 6000); ex = 1 - (ey - 1) * 0.6; } else if (s.pouso > 0) { ey = 1 - 0.16 * (s.pouso / 0.14); ex = 1 + 0.12 * (s.pouso / 0.14); }
-    if (rolando) { ctx.translate(0, -tam * 0.34); ctx.rotate(suave(Math.min(1, prog * 1.15)) * Math.PI * 2); ctx.scale(0.8, 0.8); ctx.translate(0, tam * 0.34); } else ctx.rotate((s.lane - s.laneF) * 0.2);
+    if (rolando) {
+      // cambalhota para a frente: o corpo se encolhe e gira em torno do eixo horizontal (visto de trás, a altura vai a zero, vira e volta)
+      const ang = suave(Math.min(1, prog * 1.08)) * Math.PI * 2; const meio = tam * 0.4; const encolhe = 1 - 0.28 * Math.sin(prog * Math.PI);
+      const c = Math.cos(ang); const sy = (c < 0 ? -1 : 1) * Math.max(0.42, Math.abs(c)); // nunca vira uma linha: o corpo fica encolhido em bola
+      ctx.translate(0, -meio - 12 * Math.sin(prog * Math.PI)); ctx.scale(encolhe, encolhe * sy); ctx.rotate(Math.sin(prog * Math.PI * 2) * 0.12); ctx.translate(0, meio);
+    } else ctx.rotate((s.lane - s.laneF) * 0.2);
     ctx.scale(ex, ey);
     if (s.flash > 0 && Math.floor(s.flash * 30) % 2) ctx.globalAlpha = 0.45;
     if (tira) ctx.drawImage(tira, fr * 64, 0, 64, 64, -tam / 2, -tam, tam, tam);
