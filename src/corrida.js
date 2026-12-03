@@ -23,6 +23,10 @@ const LATERAL = [
   { pequenos: [], medios: ['palmeira-1', 'cerejeira-a', 'arbusto-1'], grandes: ['copa-1', 'pinho-alto', 'palmeira-1'], poste: 'poste-luz' },
   { pequenos: ['lampiao', 'lenha-1'], medios: ['portao-ferro', 'torre-relogio', 'pinho-alto'], grandes: ['torre-grande', 'castelo', 'mansao'], poste: 'lampiao' },
 ];
+// Construções que são desenhadas como parede em perspectiva (a fachada olha para a pista e some no horizonte), em vez de cartão de frente.
+const PREDIOS = new Set(['casa-creme', 'casa-azul', 'casa-amarela', 'casa-verde', 'casa-tijolo', 'casa-pedra', 'banca-vermelha', 'banca-dourada', 'portao-ferro', 'castelo', 'mansao']);
+const FATIAS = 16; const COMPRIMENTO = 3.6; const COMPRIMENTO_MAX = 640;
+
 // Obstáculo baixo de cada cenário (a gente pula ou troca de pista)
 const BAIXO = [['fardo', 72], ['lenha-2', 72], ['caixas-mercado', 78], ['pallet-mercado', 78]];
 
@@ -284,6 +288,19 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     const g = ctx.createLinearGradient(0, HOR, 0, HOR + 90); g.addColorStop(0, c.neblina); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.8; ctx.fillStyle = g; ctx.fillRect(0, HOR, W, 90); ctx.globalAlpha = 1;
   }
 
+  // Parede em perspectiva: a fachada do atlas é cortada em fatias verticais, cada uma desenhada na escala da sua profundidade. Assim a construção
+  // olha para a pista e se afasta até o horizonte, em vez de ficar de frente como um cartão. A esquerda a fachada começa perto; à direita, longe.
+  function parede(o) {
+    const f = A.fr[o.nome]; const sw = f.w / FATIAS; const dz = o.comp / FATIAS;
+    const dBase = dd(Math.max(o.z, -ZC * 0.9)); ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(CX + o.off * o.lado * LW * dBase, yd(dBase), 20 * dBase * o.esc, 5 * dBase, 0, 0, 6.3); ctx.fill();
+    for (let j = 0; j < FATIAS; j++) {
+      const za = Math.max(o.z + j * dz, -ZC * 0.9); const zb = Math.max(o.z + (j + 1) * dz, -ZC * 0.9); if (zb <= za) continue;
+      const da = dd(za); const db = dd(zb); const dm = dd((za + zb) / 2); const xa = CX + o.off * o.lado * LW * da; const xb = CX + o.off * o.lado * LW * db;
+      const col = o.lado < 0 ? j : FATIAS - 1 - j; const x0 = Math.min(xa, xb);
+      ctx.drawImage(A.img, f.x + col * sw, f.y, sw, f.h, x0, yd(dm) - f.h * o.esc * dm, Math.abs(xb - xa) + 0.8, f.h * o.esc * dm);
+    }
+  }
+
   // Laterais em três faixas (arbustos e flores perto, construções e árvores no meio, árvores grandes ao fundo), para não ficar um verde chapado.
   function lateral() {
     const i = idxCen(); const L = LATERAL[i]; const lista = [];
@@ -291,16 +308,20 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
       if (!nomes.length) return;
       const k0 = Math.floor(s.dist / passo);
       for (let k = k0; k < k0 + Math.ceil(2800 / passo); k++) for (let lado = -1; lado <= 1; lado += 2) {
-        const z = k * passo - s.dist; if (z < -ZC * 0.35) continue;
+        const z = k * passo - s.dist; if (z < -ZC * 1.2) continue;
         if (hash(k, lado * 5 + semente + i * 17) > chance) continue;
         const nome = nomes[Math.floor(hash(k + 91, lado + semente) * nomes.length) % nomes.length];
-        lista.push({ z, lado, nome, esc: esc * (0.9 + hash(k, 8 + semente) * 0.25), off: off0 + hash(k + 13, lado + semente) * (off1 - off0) });
+        const e = esc * (0.9 + hash(k, 8 + semente) * 0.25); const predio = PREDIOS.has(nome) && A?.fr?.[nome]; const comp = predio ? Math.min(COMPRIMENTO_MAX, A.fr[nome].w * e * COMPRIMENTO) : 0;
+        if (z + comp < -ZC * 0.35) continue;
+        lista.push({ z, comp, predio: Boolean(predio), lado, nome, esc: e, off: off0 + hash(k + 13, lado + semente) * (off1 - off0) });
       }
     };
     faixa(L.pequenos, 130, 0.6, 2.0, 2.35, 1.5, 1); faixa(L.medios, 280, 0.8, 2.55, 3.3, 1.05, 2); faixa(L.grandes, 240, 0.85, 3.7, 5.4, 1.3, 3);
     if (L.poste) { const k0 = Math.floor(s.dist / 360); for (let k = k0; k < k0 + 8; k++) for (let lado = -1; lado <= 1; lado += 2) { const z = (k + (lado > 0 ? 0.5 : 0)) * 360 - s.dist; if (z > -ZC * 0.35) lista.push({ z, lado, nome: L.poste, esc: 1, off: 1.92 }); } }
-    lista.sort((a, b) => b.z - a.z);
+    lista.forEach((o) => { o.zc = o.z + (o.comp ?? 0) / 2; });
+    lista.sort((a, b) => b.zc - a.zc);
     lista.forEach((o) => {
+      if (o.predio) { parede(o); return; }
       const d = dd(o.z); const y = yd(d); const x = CX + o.off * o.lado * LW * d;
       ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, y, 30 * d * o.esc, 7 * d, 0, 0, 6.3); ctx.fill();
       sprite(o.nome, x, y, d * o.esc);
