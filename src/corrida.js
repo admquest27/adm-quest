@@ -10,23 +10,19 @@ const FONTE_PADRAO = { titulo: 'Fredoka, system-ui, sans-serif', texto: 'Nunito,
 
 // Cenários: céu, cor de fundo do chão, colinas, mata e marcos distantes (nomes do atlas do mapa) e o véu de neblina sobre eles.
 const CEN = [
-  { nome: 'Vila', ceu: ['#6fb6e8', '#e2f1f0'], fundo: '#3b8a37', neblina: '#e2f1f0', colinas: ['#9bcaa8', '#74b27f'], copas: ['copa-1', 'copa-2', 'copa-3', 'pinho-fino'], marcos: [['torre-relogio', 90, 0.5], ['mansao', 470, 0.22], ['coreto', 640, 0.5]], veu: 'rgba(226,241,240,.3)' },
+  { nome: 'Vila', ceu: ['#6fb6e8', '#e2f1f0'], fundo: '#3b8a37', neblina: '#e2f1f0', colinas: ['#9bcaa8', '#74b27f'], copas: ['copa-1', 'copa-2', 'copa-3', 'pinho-fino'], marcos: [], veu: 'rgba(226,241,240,.3)' },
   { nome: 'Floresta', ceu: ['#4c7f78', '#a3c4ad'], fundo: '#245a2c', neblina: '#a3c4ad', colinas: ['#6a9a90', '#477a68'], copas: ['pinho-1', 'pinho-2', 'pinho-alto', 'pinho-3'], marcos: [], veu: 'rgba(163,196,173,.32)' },
-  { nome: 'Ponte do rio', ceu: ['#f2a56c', '#fbe0a8'], fundo: '#1a6a99', neblina: '#fbe0a8', colinas: ['#dd9a72', '#b8685c'], copas: ['palmeira-1', 'cerejeira-a'], marcos: [['castelo', 380, 0.5]], veu: 'rgba(251,224,168,.3)' },
-  { nome: 'Castelo', ceu: ['#2c2a4a', '#7a5278'], fundo: '#3a3452', neblina: '#7a5278', colinas: ['#43375f', '#2e2548'], copas: ['pinho-alto', 'pinho-1'], marcos: [['torre-grande', 130, 0.55], ['castelo', 470, 0.65], ['torre-relogio', 650, 0.5]], veu: 'rgba(30,20,60,.5)' },
+  { nome: 'Ponte do rio', ceu: ['#f2a56c', '#fbe0a8'], fundo: '#1a6a99', neblina: '#fbe0a8', colinas: ['#dd9a72', '#b8685c'], copas: ['palmeira-1', 'cerejeira-a'], marcos: [], veu: 'rgba(251,224,168,.3)' },
+  { nome: 'Castelo', ceu: ['#2c2a4a', '#7a5278'], fundo: '#3a3452', neblina: '#7a5278', colinas: ['#43375f', '#2e2548'], copas: ['pinho-alto', 'pinho-1'], marcos: [], veu: 'rgba(30,20,60,.5)' },
 ];
 
 // Elementos que ficam nas laterais, por cenário, em três faixas: pequenos (perto da pista), médios e grandes (ao fundo).
 const LATERAL = [
-  { pequenos: ['arbusto-1', 'arbusto-2', 'arbusto-3', 'flor-amarela', 'flor-vermelha', 'flor-branca', 'flor-azul', 'mato'], medios: ['casa-creme', 'casa-azul', 'casa-amarela', 'casa-verde', 'casa-tijolo', 'banca-vermelha', 'coreto', 'cerejeira-a'], grandes: ['copa-1', 'copa-2', 'copa-3', 'copa-4', 'pinho-alto', 'cerejeira-a'], poste: 'poste-luz' },
-  { pequenos: ['mato', 'arbusto-3', 'arbusto-4', 'flor-branca', 'tronco-2'], medios: ['pinho-1', 'pinho-2', 'pinho-3', 'pinho-fino', 'copa-outono'], grandes: ['pinho-alto', 'pinho-1', 'pinho-2', 'copa-outono'], poste: null },
-  { pequenos: [], medios: ['palmeira-1', 'cerejeira-a', 'arbusto-1'], grandes: ['copa-1', 'pinho-alto', 'palmeira-1'], poste: 'poste-luz' },
-  { pequenos: ['lampiao', 'lenha-1'], medios: ['portao-ferro', 'torre-relogio', 'pinho-alto'], grandes: ['torre-grande', 'castelo', 'mansao'], poste: 'lampiao' },
+  { pequenos: ['arbusto-1', 'arbusto-2', 'arbusto-3', 'arbusto-4', 'flor-amarela', 'flor-vermelha', 'flor-branca', 'flor-azul', 'mato'], medios: ['cerejeira-a', 'copa-1', 'copa-2', 'copa-3', 'copa-4', 'carroca', 'espantalho'], grandes: ['copa-1', 'copa-2', 'copa-3', 'copa-4', 'pinho-alto', 'cerejeira-a'], poste: 'poste-luz' },
+  { pequenos: ['mato', 'arbusto-3', 'arbusto-4', 'flor-branca', 'tronco-2', 'lenha-1'], medios: ['pinho-1', 'pinho-2', 'pinho-3', 'pinho-fino', 'copa-outono'], grandes: ['pinho-alto', 'pinho-1', 'pinho-2', 'copa-outono'], poste: null },
+  { pequenos: ['arbusto-2', 'arbusto-3'], medios: ['palmeira-1', 'cerejeira-a', 'arbusto-1', 'copa-1'], grandes: ['copa-1', 'pinho-alto', 'palmeira-1', 'cerejeira-a'], poste: 'poste-luz' },
+  { pequenos: ['lampiao', 'lenha-1', 'lenha-2', 'lapide'], medios: ['arvore-seca', 'pinho-alto', 'pinho-1', 'pinho-fino'], grandes: ['pinho-alto', 'pinho-1', 'pinho-2', 'arvore-seca'], poste: 'lampiao' },
 ];
-// Construções que são desenhadas como parede em perspectiva (a fachada olha para a pista e some no horizonte), em vez de cartão de frente.
-const PREDIOS = new Set(['casa-creme', 'casa-azul', 'casa-amarela', 'casa-verde', 'casa-tijolo', 'casa-pedra', 'banca-vermelha', 'banca-dourada', 'portao-ferro', 'castelo', 'mansao']);
-const PROF = 0.62; const FATIAS = 16; const COMPRIMENTO = 3.6; const COMPRIMENTO_MAX = 640;
-
 // Obstáculo baixo de cada cenário (a gente pula ou troca de pista)
 const BAIXO = [['fardo', 72], ['lenha-2', 72], ['caixas-mercado', 78], ['pallet-mercado', 78]];
 
@@ -92,7 +88,6 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     if (contorno) { ctx.lineWidth = 4; ctx.strokeStyle = contorno; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y); }
     ctx.fillStyle = cor; ctx.fillText(t, x, y);
   };
-  const poligono = (pts, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fill(); };
   const arredonda = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const sprite = (nome, x, yBase, esc, alfa = 1) => {
     const f = A?.fr?.[nome]; if (!f) return false; const w = f.w * esc; const h = f.h * esc; if (w < 1.5) return true;
@@ -289,29 +284,6 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
     const g = ctx.createLinearGradient(0, HOR, 0, HOR + 90); g.addColorStop(0, c.neblina); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.8; ctx.fillStyle = g; ctx.fillRect(0, HOR, W, 90); ctx.globalAlpha = 1;
   }
 
-  // Parede em perspectiva: a fachada do atlas é cortada em fatias verticais, cada uma desenhada na escala da sua profundidade. Assim a construção
-  // olha para a pista e se afasta até o horizonte, em vez de ficar de frente como um cartão. A esquerda a fachada começa perto; à direita, longe.
-  function parede(o) {
-    const f = A.fr[o.nome]; const sw = f.w / FATIAS; const dz = o.comp / FATIAS;
-    const dBase = dd(Math.max(o.z, -ZC * 0.9));
-    // sombra no chão, do tamanho da planta da casa
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; poligono([[CX + o.off * o.lado * LW * dBase, yd(dBase)], [CX + (o.off + PROF) * o.lado * LW * dBase, yd(dBase)], [CX + (o.off + PROF) * o.lado * LW * dd(Math.max(o.z + o.comp, -ZC * 0.9)), yd(dd(Math.max(o.z + o.comp, -ZC * 0.9)))], [CX + o.off * o.lado * LW * dd(Math.max(o.z + o.comp, -ZC * 0.9)), yd(dd(Math.max(o.z + o.comp, -ZC * 0.9)))]], 'rgba(0,0,0,.14)');
-    // lateral que olha para a pista, em fatias; as mais longe escurecem um pouco (neblina e luz)
-    for (let j = 0; j < FATIAS; j++) {
-      const za = Math.max(o.z + j * dz, -ZC * 0.9); const zb = Math.max(o.z + (j + 1) * dz, -ZC * 0.9); if (zb <= za) continue;
-      const da = dd(za); const db = dd(zb); const dm = dd((za + zb) / 2); const xa = CX + o.off * o.lado * LW * da; const xb = CX + o.off * o.lado * LW * db;
-      const col = o.lado < 0 ? j : FATIAS - 1 - j; const x0 = Math.min(xa, xb); const larg = Math.abs(xb - xa) + 0.8; const alt = f.h * o.esc * dm; const y0 = yd(dm) - alt;
-      ctx.drawImage(A.img, f.x + col * sw, f.y, sw, f.h, x0, y0, larg, alt);
-      ctx.fillStyle = `rgba(20,25,50,${0.04 + 0.16 * (j / FATIAS)})`; ctx.fillRect(x0, y0, larg, alt);
-    }
-    // a empena (fundo da casa) que fica de frente para quem corre: dá a profundidade da construção. Usa um pedaço da fachada, mais escuro.
-    if (o.z > -ZC * 0.6) {
-      const d0 = dd(o.z); const xi = CX + o.off * o.lado * LW * d0; const xo = CX + (o.off + PROF) * o.lado * LW * d0; const x0 = Math.min(xi, xo); const larg = Math.abs(xo - xi); const alt = f.h * o.esc * d0; const y0 = yd(d0) - alt;
-      const cw = f.w * 0.42; ctx.drawImage(A.img, o.lado < 0 ? f.x + f.w - cw : f.x, f.y, cw, f.h, x0, y0, larg, alt);
-      ctx.fillStyle = 'rgba(10,12,35,.34)'; ctx.fillRect(x0, y0, larg, alt);
-    }
-  }
-
   // Laterais em três faixas (arbustos e flores perto, construções e árvores no meio, árvores grandes ao fundo), para não ficar um verde chapado.
   function lateral() {
     const i = idxCen(); const L = LATERAL[i]; const lista = [];
@@ -319,20 +291,17 @@ export function iniciarCorrida(cv, tira, opcoes = {}) {
       if (!nomes.length) return;
       const k0 = Math.floor(s.dist / passo);
       for (let k = k0; k < k0 + Math.ceil(2800 / passo); k++) for (let lado = -1; lado <= 1; lado += 2) {
-        const z = k * passo - s.dist; if (z < -ZC * 1.2) continue;
+        const z = k * passo - s.dist; if (z < -ZC * 0.35) continue;
         if (hash(k, lado * 5 + semente + i * 17) > chance) continue;
         const nome = nomes[Math.floor(hash(k + 91, lado + semente) * nomes.length) % nomes.length];
-        const e = esc * (0.9 + hash(k, 8 + semente) * 0.25); const predio = PREDIOS.has(nome) && A?.fr?.[nome]; const comp = predio ? Math.min(COMPRIMENTO_MAX, A.fr[nome].w * e * COMPRIMENTO) : 0;
-        if (z + comp < -ZC * 0.35) continue;
-        lista.push({ z, comp, predio: Boolean(predio), lado, nome, esc: e, off: off0 + hash(k + 13, lado + semente) * (off1 - off0) });
+        if (z < -ZC * 0.35) continue;
+        lista.push({ z, lado, nome, esc: esc * (0.9 + hash(k, 8 + semente) * 0.25), off: off0 + hash(k + 13, lado + semente) * (off1 - off0) });
       }
     };
     faixa(L.pequenos, 130, 0.6, 2.0, 2.35, 1.5, 1); faixa(L.medios, 280, 0.8, 2.55, 3.3, 1.05, 2); faixa(L.grandes, 240, 0.85, 3.7, 5.4, 1.3, 3);
     if (L.poste) { const k0 = Math.floor(s.dist / 360); for (let k = k0; k < k0 + 8; k++) for (let lado = -1; lado <= 1; lado += 2) { const z = (k + (lado > 0 ? 0.5 : 0)) * 360 - s.dist; if (z > -ZC * 0.35) lista.push({ z, lado, nome: L.poste, esc: 1, off: 1.92 }); } }
-    lista.forEach((o) => { o.zc = o.z + (o.comp ?? 0) / 2; });
-    lista.sort((a, b) => b.zc - a.zc);
+    lista.sort((a, b) => b.z - a.z);
     lista.forEach((o) => {
-      if (o.predio) { parede(o); return; }
       const d = dd(o.z); const y = yd(d); const x = CX + o.off * o.lado * LW * d;
       ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, y, 30 * d * o.esc, 7 * d, 0, 0, 6.3); ctx.fill();
       sprite(o.nome, x, y, d * o.esc);
